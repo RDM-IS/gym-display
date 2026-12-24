@@ -41,7 +41,9 @@ export function lastSetLine(cap: number | null): string {
 /** One line for the screen. */
 export function coachLine(t: Target, seed: string): string {
   if (t.lastSet && !["pain", "eased", "light", "set_down"].includes(t.why)) return lastSetLine(t.cap);
-  return pick(LINES[t.why] ?? LINES.hold!, seed);
+  // Never "one more" over a card that asks for the same reps.
+  const held = (t.why === "reps_only" || t.why === "set_climb") && t.from?.reps != null && t.reps != null && t.reps <= t.from.reps;
+  return pick((held ? LINES.set_same : LINES[t.why]) ?? LINES.hold!, seed);
 }
 
 const n = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
@@ -76,7 +78,8 @@ export function afterSet(set: SetEntry, o: { record: boolean; push: boolean; see
   if (!o.push || set.rpe_actual == null) return null;
   if (set.rpe_actual <= 7) {
     const lines = o.next?.why === "set_up" ? ["Three or more left? Go heavier.", "That was a warm-up. Load it."]
-      : o.next ? ["Three or more left? Then give me more reps.", "Too easy. More reps next set."]
+      : o.next && (o.next.reps ?? 0) > (set.reps_done ?? 0) ? ["Three or more left? Then give me more reps.", "Too easy. More reps next set."]
+      : o.next ? ["Three or more left. Same again, every rep good.", "Easy one. Hold that number."]
       : ["Three or more left on the last set? Next time we take them.", "We left some in there. Next time, all of it."];
     return { text: pick(lines, o.seed), loud: true };
   }

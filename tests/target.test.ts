@@ -169,6 +169,23 @@ describe("when the next weight is a big jump", () => {
       expect(afterSet(easy, { record: false, push: true, seed, next: null })!.text).toMatch(/next time/i);
     }
   });
+  it("a lift without a weight: the card holds the reps, so nobody asks for more", () => {
+    const TRX = { ...EX, name: "TRX row", equipment_class: "bodyweight" } as unknown as PlannedExercise;
+    const p = plan({}, TRX);
+    const next = (reps: number) => targetFor({ plan: p, ex: TRX, setNum: 2, total: 3, last: null, date: "2031-02-03",
+      today: [{ ...done(1, 0, reps, 6), weight_lbs: null }] })!;
+    const same = next(10), more = next(6);
+    expect([same.why, same.weight, same.reps, more.reps]).toEqual(["reps_only", null, 10, 8]);
+    for (const seed of ["a", "b", "c", "d"]) {
+      const say = (reps: number, n: typeof same) =>
+        afterSet({ ...done(1, 0, reps, 6), weight_lbs: null }, { record: false, push: true, seed, next: n })!.text;
+      expect(say(10, same)).toMatch(/same|hold/i);
+      expect(say(10, same)).not.toMatch(/more reps|heavier|load it/i);
+      expect(coachLine(same, seed)).not.toMatch(/one more|beat/i);
+      expect(say(6, more)).toMatch(/more reps/i);
+      expect(coachLine(more, seed)).toMatch(/one more|beat/i);
+    }
+  });
   it("after a break, his last real session says he can take the jump", () => {
     const last = entry([[1000, 12, 7]], "2030-12-20");
     expect(at({ last })!.slice(0, 2)).toEqual(["back", 500]);
