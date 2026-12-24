@@ -65,7 +65,7 @@ import JourneyMap from "../components/JourneyMap";
 import InlineExerciseLogger from "../components/InlineExerciseLogger";
 import { exerciseTags } from "../lib/adjustment";
 import LogPanel from "./LogPanel";
-import { GENTLE, gentleSummary, movesDone, movesNeeded } from "../lib/gentle";
+import { GENTLE, gentleSummary, movesDone, movesNeeded, newGentleSession } from "../lib/gentle";
 
 const TINT_CLASS: Record<Step["kind"], string> = {
   warmup: "tint--warmup",
@@ -168,6 +168,7 @@ function WorkoutRun({
   // Audio was unlocked by the Start tap in App.
   useEffect(() => {
     dispatch({ type: "START", now_ms: performance.now() });
+    newGentleSession();
     void acquireWakeLock().then((ok) => setWakeHint(takeWakeHint(ok)));
     function onVis() {
       if (document.visibilityState === "visible") void acquireWakeLock();
@@ -240,7 +241,11 @@ function WorkoutRun({
   const gentle = GENTLE.has(plan.session_type);
   const canDeferCurrent = selectCanDeferCurrent(state);
   const canDeferNext = selectCanDeferNext(state);
-  const stepKey = `${state.cursor.stepIndex}:${state.cursor.currentRound}:${state.step_started_at_ms}`;
+  // When the step began, counted from the start of the workout: a pause moves
+  // both, so coming back is the same step. Keyed on the clock itself, every
+  // return rebuilt the card he was typing a set into and sounded the rest again.
+  const stepKey = `${state.cursor.stepIndex}:${state.cursor.currentRound}:${
+    Math.round((state.step_started_at_ms ?? 0) - (state.workout_started_at_ms ?? 0))}`;
 
   // FULLBODY-ABC: a minimum rest with another set after it. `locked` = the
   // minimum hasn't passed, so nothing but "Start early" moves on.

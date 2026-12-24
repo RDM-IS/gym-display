@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WorkoutScreen from "../src/screens/WorkoutScreen";
 import DoneScreen from "../src/screens/DoneScreen";
 import { flattenBlocksToSteps } from "../src/lib/steps";
+import * as audio from "../src/lib/audio";
 import { summaryLine } from "../src/lib/row-circuit";
 import type { LogExerciseIn, Plan } from "../src/lib/types";
 import type { SessionSets } from "../src/lib/log-state";
@@ -162,6 +163,57 @@ describe("leaving the app", () => {
       [expect.stringMatching(/^mobility: 2 of 3 moves done, 0 min$/)]);
   });
 
+  const LIFT = (min_rest: boolean) => ({ ...PLAN, session_type: "strength_a", blocks: { ...PLAN.blocks, min_rest,
+    exercises: [{ name: "Goblet squat", format: "reps", target_reps: 12, target_load_lbs: 20, rest_after_sec: 60, sets: 2, notes: "" },
+      { name: "Leg press", format: "reps", target_reps: 12, target_load_lbs: 40, rest_after_sec: 60, notes: "" }] } }) as unknown as Plan;
+  const lift = (min_rest: boolean) => render(<WorkoutScreen plan={LIFT(min_rest)} sessionSets={{}} serverLoggedCount={{}} lastLogged={{}}
+    hasSummary={false} onLoggedSet={() => {}} onSummaryLogged={() => {}} onDone={() => {}} onBackToHome={() => {}} />);
+
+  it("keeps the set he is entering, and sounds the end of a rest once", async () => {
+    const beep = vi.spyOn(audio, "beepEndOfRest").mockImplementation(() => {});
+    lift(false);
+    await wait(300);
+    fireEvent.click(screen.getByRole("button", { name: "Set done" }));
+    await wait(500);
+    const card = screen.getByTestId("inline-logger");
+    await go("hidden"); await wait(30_000); await go("visible");
+    expect(screen.getByTestId("inline-logger")).toBe(card);           // the same card, with what he typed
+    await wait(61_000);
+    const beeps = beep.mock.calls.length;
+    expect(beeps).toBeGreaterThan(0);
+    await go("hidden"); await wait(5_000); await go("visible"); await wait(500);
+    expect(beep.mock.calls.length).toBe(beeps);
+    expect(screen.getByTestId("inline-logger")).toBe(card);
+    beep.mockRestore();
+  });
+
+  it("a minimum rest waits for him, and is still locked when he is back", async () => {
+    lift(true);
+    await wait(300);
+    fireEvent.click(screen.getByRole("button", { name: "Set done" }));
+    await wait(20_500);
+    const left = screen.getByTestId("rest-time").textContent;
+    await go("hidden"); await wait(120_000); await go("visible");
+    expect(screen.getByTestId("rest-time").textContent).toBe(left);
+    expect(screen.queryByTestId("start-next-set")).toBeNull();
+    await wait(41_000);
+    expect(screen.getByTestId("start-next-set")).toBeDefined();
+  });
+
+  it("the last move, left half way, is logged once when it ends, and then the session", async () => {
+    const onDone = vi.fn();
+    render(<Host onDone={onDone} />);
+    await wait(300);
+    await toHold();
+    await wait(10_000);
+    await go("hidden"); await wait(60_000); await go("visible"); await go("hidden"); await go("visible");
+    expect(onDone).not.toHaveBeenCalled();
+    await wait(11_000);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(names().filter(Boolean)).toEqual(["Cat-cow", "Ankle rocks", "Child's pose"]);
+    expect(posts.filter((p) => p.log_type === "session_summary")).toHaveLength(1);
+  });
+
   it("a lifting rest waits too", async () => {
     const plan = { ...PLAN, session_type: "strength_a", blocks: { ...PLAN.blocks, warmup_min: undefined } } as unknown as Plan;
     render(<WorkoutScreen plan={plan} sessionSets={{}} serverLoggedCount={{}} lastLogged={{}} hasSummary={false}
@@ -196,6 +248,17 @@ describe("the end of mobility or core", () => {
     done(9101, { "Cat-cow": 1, "Ankle rocks": 1 });        // back to the same screen
     await wait(10);
     expect(posts).toHaveLength(1);
+  });
+  it("a second session the same day, ended at the same count, is recorded too", async () => {
+    for (const n of [1, 2]) {
+      render(<Host onDone={vi.fn()} />);
+      await wait(300);
+      cleanup();
+      done(9001, { "Cat-cow": 1, "Ankle rocks": 1 });
+      await wait(10);
+      expect(posts.filter((p) => p.log_type === "session_summary")).toHaveLength(n);
+      cleanup();
+    }
   });
   it("under half says what it takes; nothing done saves nothing", async () => {
     done(9102, { "Cat-cow": 1 });

@@ -6,6 +6,12 @@ import type { LogExerciseIn, Plan } from "./types";
 // (week_program.HALF_MOVES_SQL): the session counts from half.
 export const GENTLE: ReadonlySet<string> = new Set(["mobility", "core", "mobility_core"]);
 
+/** What the end screen last recorded, so coming back to it doesn't write the
+ * same thing again. Cleared when a workout starts: a second session the same day
+ * can end at the same count. */
+export const recorded = { last: "" };
+export function newGentleSession(): void { recorded.last = ""; }
+
 export interface Moves { done: number; total: number }
 
 export function movesDone(plan: Plan, sets: SessionSets, server: ServerLoggedCount): Moves {

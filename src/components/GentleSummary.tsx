@@ -1,11 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import NotesField from "./NotesField";
-import { gentleSummary, movesNeeded, type Moves } from "../lib/gentle";
+import { gentleSummary, movesNeeded, recorded, type Moves } from "../lib/gentle";
 import { submitLog } from "../lib/log-queue";
 import type { Plan } from "../lib/types";
-
-/** What was last recorded, so coming back to this screen doesn't write it again. */
-let lastSent = "";
 
 /** The end of a mobility or core session. It is recorded on arrival; there is
  * nothing to score. A note is optional and is the only thing the button sends. */
@@ -26,9 +23,9 @@ export default function GentleSummary({ plan, moves, elapsed_sec, onLogged, onEn
 
   useEffect(() => {
     const key = `${plan.plan_date}:${plan.plan_id}:${plan.session_type}:${moves.done}`;
-    if (moves.done === 0 || key === lastSent) return;
-    lastSent = key;
-    void send("").then((ok) => { if (!ok) { lastSent = ""; setStatus("error"); } });
+    if (moves.done === 0 || key === recorded.last) return;
+    recorded.last = key;
+    void send("").then((ok) => { if (!ok) { recorded.last = ""; setStatus("error"); } });
   }, [plan, moves.done, send]);
 
   async function end() {

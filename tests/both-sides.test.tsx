@@ -112,6 +112,25 @@ describe("side, swap, side", () => {
     clock.mockRestore();
   });
 
+  it("leaving the app in the swap holds the swap", async () => {
+    let vis = "visible";
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => vis });
+    const go = (v: string) => act(async () => { vis = v; document.dispatchEvent(new Event("visibilitychange")); });
+    const said = vi.spyOn(audio, "speak").mockImplementation(() => {});
+    render(<WorkoutScreen plan={PLAN} sessionSets={{}} serverLoggedCount={{}} lastLogged={{}} hasSummary={false}
+      onLoggedSet={() => {}} onSummaryLogged={() => {}} onDone={() => {}} onBackToHome={() => {}} />);
+    await wait(23_000);
+    await go("hidden"); await wait(60_000); await go("visible");
+    expect(screen.getByTestId("switch-sides").textContent).toContain("7");
+    await wait(8_000);
+    expect(screen.getByText("Second side")).toBeDefined();
+    await wait(21_000);
+    expect(said.mock.calls.filter(([t]) => t === "Switch sides.")).toHaveLength(1);
+    expect(posts.filter((p) => p.log_type === "strength_set").map((p) => p.sets[0].duration_sec)).toEqual([40]);
+    said.mockRestore();
+    delete (document as unknown as Record<string, unknown>).visibilityState;
+  });
+
   it("the setup list and the day detail say one side", () => {
     render(<SetupScreen {...({ plan: PLAN, onStart: () => {} } as unknown as Parameters<typeof SetupScreen>[0])} />);
     expect(document.body.textContent).toContain("20 sec each side");
