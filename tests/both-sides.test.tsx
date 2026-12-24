@@ -92,6 +92,26 @@ describe("side, swap, side", () => {
     said.mockRestore();
   });
 
+  it.each([[8_000, "Second side"], [90_000, null]])("away for %i ms from inside the swap: right phase, one log", async (gone, label) => {
+    const onDone = vi.fn();
+    render(<WorkoutScreen plan={PLAN} sessionSets={{}} serverLoggedCount={{}} lastLogged={{}} hasSummary={false}
+      onLoggedSet={() => {}} onSummaryLogged={() => {}} onDone={onDone} onBackToHome={() => {}} />);
+    await wait(23_000);
+    expect(screen.getByTestId("switch-sides")).toBeDefined();
+    // The iPad stops timers in the background; the clock carries on.
+    const real = performance.now.bind(performance);
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => real() + gone);
+    await wait(500);
+    if (label) {
+      expect(screen.getByText(label)).toBeDefined();
+      expect(onDone).not.toHaveBeenCalled();
+    }
+    await wait(25_000);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(posts.map((p) => p.sets[0].duration_sec)).toEqual([40]);
+    clock.mockRestore();
+  });
+
   it("the setup list and the day detail say one side", () => {
     render(<SetupScreen {...({ plan: PLAN, onStart: () => {} } as unknown as Parameters<typeof SetupScreen>[0])} />);
     expect(document.body.textContent).toContain("20 sec each side");
