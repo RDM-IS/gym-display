@@ -78,6 +78,31 @@ describe("a Full Body lift, start to last set", () => {
   });
 });
 
+describe("leaving the app with a target on the card", () => {
+  let vis = "visible";
+  const go = (v: string) => act(async () => { vis = v; document.dispatchEvent(new Event("visibilitychange")); });
+  beforeEach(() => { vis = "visible"; Object.defineProperty(document, "visibilityState", { configurable: true, get: () => vis }); });
+  afterEach(() => { delete (document as unknown as Record<string, unknown>).visibilityState; });
+  it("keeps the weight he typed over it, and the target on the screen", async () => {
+    render(<Host />);
+    await wait(300);
+    tap("Skip to next"); await wait(300); tap("Skip to next"); await wait(300);
+    const shown = lastTile();
+    await go("hidden"); await wait(600_000); await go("visible"); await wait(300);
+    expect(lastTile()).toBe(shown);                                 // same target, same set
+    tap("Set done"); await wait(300);
+    const plus = screen.getByRole("button", { name: "Increase Weight" });
+    fireEvent.pointerDown(plus, { button: 0 }); fireEvent.pointerUp(plus);
+    tap("2 left");
+    const label = screen.getByRole("button", { name: "Log Press set 1" }).textContent;
+    expect(label).toContain("620lb");                               // 610 told, 620 lifted
+    await go("hidden"); await wait(600_000); await go("visible"); await wait(300);
+    expect(screen.getByRole("button", { name: "Log Press set 1" }).textContent).toBe(label);
+    tap("Log Press set 1"); await wait(300);
+    expect(posts[0].sets[0]).toMatchObject({ weight_lbs: 620, reps_done: 11, rpe_actual: 8 });
+  });
+});
+
 describe("Setup", () => {
   it("lists each opening weight and one order for the day", async () => {
     render(<SetupScreen plan={PLAN} interrupted={false} onStart={() => {}} />);
