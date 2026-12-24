@@ -1,7 +1,7 @@
 {
-  "name": "gym.rdm.is",
+  "name": "Gym",
   "short_name": "Gym",
-  "description": "Gym timer for gym.rdm.is",
+  "description": "Gym timer",
   "start_url": "/today",
   "scope": "/",
   "display": "standalone",

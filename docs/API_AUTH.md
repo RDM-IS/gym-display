@@ -14,7 +14,8 @@ Only hostnames that sit behind Cloudflare Access are proxied:
 
 | Host | Behind |
 | --- | --- |
-| `gym.rdm.is` | the production Access application |
+| `gym.rjdesmond.com` | the production Access application |
+| `gym.rdm.is` | the same application, until the move is done |
 | `*.gym-display.pages.dev` | the Pages preview Access application |
 
 Every other host gets `403 {"error":"forbidden_host"}` — including the bare
@@ -51,7 +52,7 @@ whichever audience the token carries, so the same pair works everywhere):
 | Variable | Required | Value |
 | --- | --- | --- |
 | `HEALTH_API_KEY` | yes | Lambda API key (secret). |
-| `ACCESS_AUD_PRODUCTION` | yes* | AUD tag of the `gym.rdm.is` Access application. |
+| `ACCESS_AUD_PRODUCTION` | yes* | AUD tag of the production Access application (one app, both hosts). |
 | `ACCESS_AUD_PREVIEW` | yes* | AUD tag of the Pages preview Access application. |
 | `ACCESS_AUD` | no | Legacy single-audience variable; still honoured. |
 | `ACCESS_TEAM_DOMAIN` | no | Defaults to `rdmis.cloudflareaccess.com`. |

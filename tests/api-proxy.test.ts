@@ -104,6 +104,8 @@ describe("isAllowedApiHost", () => {
   it.each([
     ["gym.rdm.is", true],
     ["GYM.RDM.IS", true],
+    ["gym.rjdesmond.com", true],
+    ["GYM.RJDESMOND.COM.", true],
     ["gym.rdm.is.", true],
     ["abc123.gym-display.pages.dev", true],
     ["fix-proxy-host-guard.gym-display.pages.dev", true],
@@ -112,6 +114,10 @@ describe("isAllowedApiHost", () => {
     ["evilgym-display.pages.dev", false],
     ["gym.rdm.is.evil.example", false],
     ["rdm.is", false],
+    ["rjdesmond.com", false],
+    ["www.rjdesmond.com", false],
+    ["evilgym.rjdesmond.com", false],
+    ["gym.rjdesmond.com.evil.example", false],
     ["localhost", false],
   ])("%s -> %s", (host, allowed) => {
     expect(isAllowedApiHost(host)).toBe(allowed);
@@ -154,6 +160,22 @@ describe("handleApiRequest — valid token for each audience", () => {
     expect(stub.upstream).toHaveLength(1);
     expect(stub.upstream[0].url).toBe(`${UPSTREAM}/health/today?days=7`);
     expect(stub.upstream[0].headers.get("x-api-key")).toBe("super-secret-lambda-key");
+  });
+
+  it("the same production token works on gym.rjdesmond.com", async () => {
+    const token = await signer.sign(claims({ aud: [PROD_AUD] }));
+    const { stub, resp } = call(
+      request("/api/health/today", { token, origin: "https://gym.rjdesmond.com" })
+    );
+    expect((await resp).status).toBe(200);
+    expect(stub.upstream).toHaveLength(1);
+  });
+
+  it("gym.rjdesmond.com without a token is still refused", async () => {
+    const { stub, resp } = call(
+      request("/api/health/today", { origin: "https://gym.rjdesmond.com" })
+    );
+    await expectAccessRequired(resp, stub.upstream);
   });
 
   it("preview app token on a preview alias is proxied with the key", async () => {
