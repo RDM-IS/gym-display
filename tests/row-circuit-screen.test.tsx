@@ -188,6 +188,17 @@ describe("did not finish on the cards", () => {
   });
 });
 
+describe("the rounds stepper", () => {
+  it("counts every tap, even before the answer to the first one is in", async () => {
+    const calls = stub(RX);
+    render(<RowCircuitScreen kind="ladder" />);
+    await waitFor(() => expect((screen.getByTestId("rc-start") as HTMLButtonElement).disabled).toBe(false));
+    const more = screen.getByRole("button", { name: "Increase Rounds" });
+    for (let i = 0; i < 2; i++) { fireEvent.pointerDown(more); fireEvent.pointerUp(more); }
+    await waitFor(() => expect(calls[calls.length - 1].url).toContain("rounds=3"));
+  });
+});
+
 describe("LADDER-UNITS", () => {
   const RUN = { ...RX, kind: "run", session_type: "run_ladder", display_name: "Run ladder", row_exercise: "Run ladder",
     unit: "pace", units: ["pace", "bpm"], step: -15, rate_label: "15 s/mi faster", value_min: 480, value_max: 1200,

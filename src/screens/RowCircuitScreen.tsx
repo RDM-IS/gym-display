@@ -164,7 +164,7 @@ export default function RowCircuitScreen({ kind = "circuit", planId = null, onRu
   if (phase === "ready") {
     return (
       <ReadyScreen
-        rx={rx} lever={lever} restMode={restMode} pending={pending} first={first}
+        rx={rx} lever={lever} restMode={restMode} pending={pending} first={first} rounds={rounds ?? rx.rounds}
         onUnit={(u) => { setFirst(null); setUnit(u); }} onFirst={setFirst}
         onRounds={(n) => setRounds(n)} onLever={setLever} onRestMode={setRestMode}
         onStart={() => {
@@ -186,8 +186,10 @@ export default function RowCircuitScreen({ kind = "circuit", planId = null, onRu
 
 // ---------------------------------------------------------------------------
 
-function ReadyScreen({ rx, lever, restMode, pending, first, onUnit, onFirst, onRounds, onLever, onRestMode, onStart }: {
+function ReadyScreen({ rx, lever, restMode, pending, first, rounds, onUnit, onFirst, onRounds, onLever, onRestMode, onStart }: {
   rx: RcPrescription; lever: Lever; restMode: RestMode;
+  /** What he asked for; `rx.rounds` is only what the last answer was for. */
+  rounds: number;
   pending: boolean; first: number | null; onUnit: (u: RcUnit) => void; onFirst: (v: number) => void;
   onRounds: (n: number) => void; onLever: (l: Lever) => void;
   onRestMode: (m: RestMode) => void; onStart: () => void;
@@ -213,7 +215,7 @@ function ReadyScreen({ rx, lever, restMode, pending, first, onUnit, onFirst, onR
       )}
 
       <div className="rc-rounds">
-        <Stepper label="Rounds" value={rx.rounds} step={1} min={rx.min_rounds} max={rx.max_rounds}
+        <Stepper label="Rounds" value={rounds} step={1} min={rx.min_rounds} max={rx.max_rounds}
           onChange={(v) => { if (v != null) onRounds(v); }} />
         {unit !== "spm" && !rx.has_history && opening != null && (
           <Stepper label="Round 1" unit={UNIT_LABEL[unit]} value={opening} step={rx.step ?? 1}
