@@ -28,6 +28,8 @@
 @media (prefers-reduced-motion: reduce) { .ring-fill, .ring-part--full { animation: none; } }
 @media (orientation: portrait) { .rings-big { width: 168px; height: 168px; } .rings-key { gap: 10px; } .ring-day svg { width: min(100%, 84px); } }
 @media (orientation: landscape) {
+  /* 6px, not 10: the whole page has to fit above the bar on the iPad's own engine. */
+  .rings--compact { padding-block: 6px; }
   .rings--compact .rings-big { width: 98px; height: 98px; }
   .rings--compact .rings-key li { grid-template-columns: 14px 84px auto; }
   .rings--compact .ring-val { grid-column: 3; }
