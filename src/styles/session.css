@@ -27,21 +27,21 @@
 .scard-label { font-size: 14px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fg-dim); }
 .scard-num { font-size: min(calc(100cqi / (var(--chars) * 0.66)), 15vh, 120px); font-weight: 900; line-height: 1.05;
   white-space: nowrap; font-variant-numeric: tabular-nums; }
-.scard-num--accent { color: var(--accent); }
+.scard-num--accent { color: var(--accent-text); }
 .scard-sub { font-size: 15px; font-weight: 700; color: var(--fg-dim); }
 .scard-unit { font-size: 0.3em; margin-left: 0.2em; color: var(--fg-dim); }
 
 /* Cards that cover the stage and nothing else: the list and buttons stay. */
 .stage-over { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center;
   justify-content: center; gap: clamp(8px, 2.5cqh, 18px); text-align: center; border-radius: 14px;
-  background: rgba(10, 10, 10, 0.96); animation: stage-fade 180ms ease-out; }
-.stage-over--paused { background: rgba(10, 10, 10, 0.78); font-size: clamp(26px, 6cqi, 44px); font-weight: 800; }
+  background: rgba(52, 43, 36, 0.96); animation: stage-fade 180ms ease-out; }
+.stage-over--paused { background: rgba(52, 43, 36, 0.78); font-size: clamp(26px, 6cqi, 44px); font-weight: 800; }
 .stage-over--ask { gap: 28px; font-size: clamp(28px, 6cqi, 44px); font-weight: 800; }
 .stage-ask-row { display: flex; gap: 16px; }
 .stage-ask-row .btn { min-height: var(--tap-primary); min-width: min(200px, 40cqi); font-size: 20px; }
 
 /* --- Motion -------------------------------------------------------------- */
-.jmap-marker { position: absolute; top: 0; left: 0; right: 0; background: rgba(255, 209, 102, 0.18);
+.jmap-marker { position: absolute; top: 0; left: 0; right: 0; background: rgba(184, 161, 217, 0.18);
   border-left: 4px solid var(--accent); pointer-events: none;
   transition: transform 320ms cubic-bezier(0.3, 0.9, 0.3, 1), height 320ms ease; }
 .jmap-row { transition: color 200ms ease; }

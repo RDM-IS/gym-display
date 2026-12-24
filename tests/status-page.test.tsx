@@ -248,12 +248,13 @@ describe("StatusScreen", () => {
   it("refreshes on focus, never polls", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "setInterval"] });
     const fetchMock = globalThis.fetch as unknown as ReturnType<typeof vi.fn>;
+    const reads = () => fetchMock.mock.calls.filter(([u]) => String(u).includes("/overview")).length;
     render(<StatusScreen onNavigate={() => {}} />);
-    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(reads()).toBe(1));
     vi.advanceTimersByTime(30 * 60_000);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(reads()).toBe(1);
     window.dispatchEvent(new Event("focus"));
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(reads()).toBe(2);
     vi.useRealTimers();
   });
 });

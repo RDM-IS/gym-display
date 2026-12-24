@@ -19,6 +19,7 @@ import type {
   PrepStepsResponse,
   ShoppingResponse,
 } from "./prep";
+import type { DayPartsResponse } from "./rings";
 import type { WeekProgram } from "./week-program";
 import type { RcPrescriptionResponse } from "./row-circuit";
 import {
@@ -381,6 +382,18 @@ export async function fetchWeekProgram(): Promise<WeekProgram | null> {
     if (typeof j?.available === "boolean" && (!j.available || Array.isArray(j.days))) return j;
   } catch { /* said below */ }
   return { available: false, reason: "Couldn't load your plan. You can still start any session." };
+}
+
+/** STATUS-RINGS: what was done in each part of the last 7 days. Null only when
+ * the server doesn't have it yet (404). */
+export async function fetchDayParts(): Promise<DayPartsResponse | null> {
+  try {
+    const res = await apiFetch("/api/health/day-parts");
+    if (res.status === 404) return null;
+    const j = res.ok ? ((await res.json()) as DayPartsResponse) : null;
+    if (typeof j?.available === "boolean" && (!j.available || Array.isArray(j.days))) return j;
+  } catch { /* said below */ }
+  return { available: false, reason: "Couldn't read your last 7 days." };
 }
 
 /** RECOMMEND (artemis knowledge/recommend.py): which Start button to

@@ -51,7 +51,7 @@
   padding: 10px 12px;
   font-size: 1rem;
   border-radius: 10px;
-  border: 1px solid var(--line, #3a3a3a);
+  border: 1px solid var(--line);
   background: transparent;
   color: inherit;
 }
@@ -70,7 +70,7 @@
 .prep-store-name {
   font-size: 1.05rem;
   margin: 12px 0 4px;
-  border-bottom: 1px solid var(--line, #3a3a3a);
+  border-bottom: 1px solid var(--line);
   padding-bottom: 4px;
 }
 
@@ -129,12 +129,12 @@ span.chip, code.chip {
 
 /* A flag is a reason to look, not an error — so these are legible, not alarming.
    The two that can change what he buys are the loudest. */
-.chip--no_store,        .chip--over        { color: #ff8b7b; }
-.chip--top_up,          .chip--under       { color: #ffc46b; }
+.chip--no_store,        .chip--over        { color: var(--danger-text); }
+.chip--top_up,          .chip--under       { color: var(--warn-text); }
 .chip--count_unknown,   .chip--no_unit,
-.chip--no_package_size, .chip--no_servings { color: #9fd0ff; }
+.chip--no_package_size, .chip--no_servings { color: var(--accent-text); }
 .chip--no_rank1,        .chip--par_only,
-.chip--estimate                            { color: #b9b9b9; }
+.chip--estimate                            { color: var(--fg); }
 
 .prep-macros { margin: 8px 0 16px; }
 
@@ -151,23 +151,23 @@ span.chip, code.chip {
 /* The banner that matters: an unsynced database makes the list SHORT, and a
    short list looks finished. */
 .prep-incomplete {
-  border-left: 3px solid #ff8b7b;
+  border-left: 3px solid var(--danger);
   padding: 10px 12px;
   margin: 8px 0 14px;
-  background: rgba(255, 139, 123, 0.1);
+  background: rgba(232, 165, 184, 0.1);
   font-size: 0.9rem;
   line-height: 1.4;
 }
 
 .prep-stale {
-  border-left: 3px solid #ffc46b;
+  border-left: 3px solid var(--warn);
   padding: 8px 12px;
   margin: 8px 0;
   font-size: 0.9rem;
 }
 
 .prep-error {
-  border-left: 3px solid #ff8b7b;
+  border-left: 3px solid var(--danger);
   padding: 8px 12px;
   margin: 8px 0;
   font-size: 0.9rem;
@@ -181,7 +181,7 @@ span.chip, code.chip {
   height: 44px;
   font-size: 1.3rem;
   border-radius: 10px;
-  border: 1px solid var(--line, #3a3a3a);
+  border: 1px solid var(--line);
   background: transparent;
   color: inherit;
 }
@@ -256,7 +256,7 @@ span.chip, code.chip {
   min-width: 132px;
   min-height: 56px;
   border-radius: 12px;
-  border: 2px solid var(--line, #3a3a3a);
+  border: 2px solid var(--line);
   background: transparent;
   color: inherit;
   display: flex;
@@ -277,12 +277,12 @@ span.chip, code.chip {
 .prep-timer-name { font-size: 0.8rem; text-align: left; }
 .prep-timer-hint { font-size: 0.7rem; opacity: 0.6; }
 
-.prep-timer--oven      { border-color: #ff8b7b; }
-.prep-timer--stove     { border-color: #ffc46b; }
-.prep-timer--air_fryer { border-color: #d9a0ff; }
-.prep-timer--hands     { border-color: #9fd0ff; }
+.prep-timer--oven      { border-color: var(--danger); }
+.prep-timer--stove     { border-color: var(--warn); }
+.prep-timer--air_fryer { border-color: var(--accent); }
+.prep-timer--hands     { border-color: var(--accent); }
 .prep-timer--counter,
-.prep-timer--fridge    { border-color: #8fd8c0; }
+.prep-timer--fridge    { border-color: var(--ok); }
 
 .prep-timer.is-expired {
   animation: prep-flash 1s steps(2, start) infinite;
@@ -290,7 +290,7 @@ span.chip, code.chip {
 }
 
 @keyframes prep-flash {
-  0%   { background: rgba(255, 139, 123, 0.35); }
+  0%   { background: rgba(232, 165, 184, 0.35); }
   100% { background: transparent; }
 }
 
@@ -299,8 +299,8 @@ span.chip, code.chip {
      the only alarm that works when the tab is backgrounded. */
   .prep-timer.is-expired {
     animation: none;
-    background: rgba(255, 139, 123, 0.35);
-    outline: 3px solid #ff8b7b;
+    background: rgba(232, 165, 184, 0.35);
+    outline: 3px solid var(--danger);
   }
 }
 
@@ -318,8 +318,8 @@ span.chip, code.chip {
 }
 
 .prep-shortcut.is-on {
-  background: rgba(143, 216, 192, 0.2);
-  border-color: #8fd8c0;
+  background: rgba(181, 211, 198, 0.2);
+  border-color: var(--ok);
   font-weight: 600;
 }
 
@@ -342,7 +342,7 @@ span.chip, code.chip {
   bottom: 0;
   width: 2px;
   margin-left: 96px;
-  background: #8fd8c0;
+  background: var(--ok);
   /* Below the lane labels (4), above the cards (auto). */
   z-index: 3;
   pointer-events: none;
@@ -388,7 +388,7 @@ span.chip, code.chip {
      trade here because the run-order list underneath carries the full detail. */
   height: 88px;
   border-radius: 8px;
-  border: 1px solid var(--line, #3a3a3a);
+  border: 1px solid var(--line);
   padding: 4px 6px;
   font-size: 0.8rem;
   overflow: hidden;
@@ -399,11 +399,11 @@ span.chip, code.chip {
 }
 
 .prep-card--active  { background: rgba(159, 208, 255, 0.18); }
-.prep-card--passive { background: rgba(255, 196, 107, 0.18); }
-.prep-card--unattended { background: rgba(143, 216, 192, 0.14); }
+.prep-card--passive { background: rgba(184, 161, 217, 0.18); }
+.prep-card--unattended { background: rgba(181, 211, 198, 0.14); }
 .prep-card.is-filler { border-style: dashed; background: transparent; }
 .prep-card.is-done { opacity: 0.45; }
-.prep-card.is-running { outline: 2px solid #8fd8c0; }
+.prep-card.is-running { outline: 2px solid var(--ok); }
 .prep-card.is-skipped { opacity: 0.3; text-decoration: line-through; }
 
 /* THE NAME WRAPS TO TWO LINES AND IS NEVER ELLIPSISED.
@@ -447,8 +447,8 @@ span.chip, code.chip {
   line-height: 1.5;
   padding: 0 5px;
   border-radius: 999px;
-  border: 1px solid #ffc46b;
-  color: #ffc46b;
+  border: 1px solid var(--warn);
+  color: var(--warn-text);
   white-space: nowrap;
   flex: 0 0 auto;
 }
@@ -460,7 +460,7 @@ span.chip, code.chip {
   min-height: 26px;
   font-size: 0.75rem;
   border-radius: 6px;
-  border: 1px solid var(--line, #3a3a3a);
+  border: 1px solid var(--line);
   background: transparent;
   color: inherit;
 }
@@ -472,7 +472,7 @@ span.chip, code.chip {
 .prep-next h3 { font-size: 0.85rem; text-transform: uppercase; opacity: 0.7; }
 
 .prep-next-card {
-  border: 2px solid #8fd8c0;
+  border: 2px solid var(--ok);
   border-radius: 12px;
   padding: 14px;
   margin-bottom: 12px;
@@ -526,7 +526,7 @@ span.chip, code.chip {
 .prep-step-row select {
   min-height: 40px;
   border-radius: 8px;
-  border: 1px solid var(--line, #3a3a3a);
+  border: 1px solid var(--line);
   background: transparent;
   color: inherit;
   padding: 0 8px;
@@ -548,7 +548,7 @@ span.chip, code.chip {
   min-width: 40px;
   min-height: 40px;
   border-radius: 8px;
-  border: 1px solid var(--line, #3a3a3a);
+  border: 1px solid var(--line);
   background: transparent;
   color: inherit;
 }

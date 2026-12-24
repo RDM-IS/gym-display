@@ -4,6 +4,7 @@ import { openLibrary } from "./library-page";
 // ONE-SESSION-LAYOUT (Ryan, 2026-12-23): the same frame for every session. List
 // left, stage right, buttons across the bottom, nothing cut off -- on the iPad
 // and in the short laptop window his mobility screenshot came from.
+test.use({ contextOptions: { reducedMotion: "no-preference" } });
 const SHORT = { width: 1288, height: 612 };
 
 /** Screens with a form on the stage may scroll; everything else must fit. */

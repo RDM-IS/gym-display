@@ -1,4 +1,4 @@
-import { fetchRecommend, type Recommendation } from "../lib/api";
+import { fetchDayParts, fetchRecommend, type Recommendation } from "../lib/api";
 import { useCallback, useEffect, useState } from "react";
 import BottomBar from "../components/BottomBar";
 import GoalTiles from "../components/GoalTiles";
@@ -37,6 +37,8 @@ import { addDays, asOfLabel, dayLabel, groupByDate, statusIcon } from "../lib/we
 import { formatSetup } from "../lib/set-notes";
 import { strengthLabel } from "../lib/format";
 import StatusGrid from "../components/StatusGrid";
+import StatusRings from "../components/StatusRings";
+import type { DayPartsResponse } from "../lib/rings";
 import TrendTiles from "../components/TrendTiles";
 import {
   checkinBanner,
@@ -118,7 +120,10 @@ export default function StatusScreen({ onNavigate, onOpenSessions }: Props) {
   const [view, setView] = useState<View>({ kind: "page" });
   const [rec, setRec] = useState<Recommendation | null>(null);
 
+  const [parts, setParts] = useState<DayPartsResponse | null>(null);
+
   const load = useCallback(async () => {
+    void fetchDayParts().then(setParts);
     setResult(await fetchOverview());
   }, []);
 
@@ -189,10 +194,16 @@ export default function StatusScreen({ onNavigate, onOpenSessions }: Props) {
             alert, the 7-day grid, four trend tiles, then everything else
             folded shut. */}
         <CheckinBanner data={data} />
+        {/* STATUS-RINGS: absent until the server has /day-parts. */}
+        {parts && <StatusRings parts={parts} goals={data.goals} today={data.date}
+                               compact={!!data.grid?.days.length} />}
         {data.grid?.section.ok === false ? (
           <div className="status-error" data-testid="grid-unreadable">
             {data.grid.section.reason ?? "couldn't read the plan"}
           </div>
+        ) : data.grid && data.grid.days.length === 0 ? (
+          // No plan rows on any of the seven days: a grid of blanks says nothing.
+          <RecommendTile rec={rec} onOpen={onOpenSessions} />
         ) : data.grid ? (
           <StatusGrid
             columns={gridColumns(data.grid, data.date, rec)}

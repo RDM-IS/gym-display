@@ -20,7 +20,7 @@
     calc(var(--safe-right) + var(--gutter))
     calc(var(--safe-bottom) + var(--bottom-bar-pad))
     calc(var(--safe-left) + var(--gutter));
-  background: rgba(10, 10, 10, 0.92);
+  background: rgba(52, 43, 36, 0.92);
   border-top: 1px solid var(--line);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
@@ -82,8 +82,8 @@
   margin-left: 8px;
   padding: 2px 8px;
   border-radius: 8px;
-  background: rgba(255, 209, 102, 0.18);
-  color: var(--accent);
+  background: rgba(184, 161, 217, 0.18);
+  color: var(--accent-text);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -123,15 +123,15 @@
   font-size: 18px;
 }
 .week-row:disabled { opacity: 0.45; }
-.week-row--today { border-color: var(--accent); background: rgba(255, 209, 102, 0.1); }
+.week-row--today { border-color: var(--accent); background: rgba(184, 161, 217, 0.1); }
 .week-day { font-weight: 700; }
 .week-session { font-weight: 600; }
 .week-mins { color: var(--fg-dim); text-align: right; }
 .week-status { font-size: 24px; font-weight: 900; text-align: center; }
 /* Not ".status" — that's the Status page's screen container. */
 .day-status { font-weight: 700; }
-.ds--done { color: var(--ok); }
-.ds--partial { color: var(--accent); }
+.ds--done { color: var(--ok-text); }
+.ds--partial { color: var(--accent-text); }
 /* SESSION-OPEN: a suggestion not taken is neutral, never an alarm. */
 .ds--not_done, .ds--skipped, .ds--missed { color: var(--fg-dim); }
 .ds--upcoming, .ds--today { color: var(--fg-dim); }

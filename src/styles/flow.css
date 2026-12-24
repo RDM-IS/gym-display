@@ -31,7 +31,7 @@
 .flow-thumb-slot { flex: none; width: 64px; height: 48px; }
 
 
-.flow-run { background: linear-gradient(180deg, #102a26 0%, #0a0a0a 70%); }
+.flow-run { background: linear-gradient(180deg, var(--stage-prep) 0%, var(--bg) 80%); }
 
 
 .flow-body {
@@ -79,7 +79,7 @@
 .flow-side {
   font-size: clamp(20px, min(4.6cqi, 7cqh), 40px);
   font-weight: 800;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .flow-clock {
   font-size: clamp(56px, min(15cqi, 24cqh), 150px);
@@ -98,8 +98,8 @@
   box-sizing: border-box;
   padding: 10px 20px;
   border-radius: 16px;
-  background: rgba(255, 209, 102, 0.1);
-  border: 2px solid rgba(255, 209, 102, 0.45);
+  background: rgba(184, 161, 217, 0.1);
+  border: 2px solid rgba(184, 161, 217, 0.45);
   font-size: clamp(18px, 3.4cqi, 26px);
   font-weight: 800;
   text-align: center;
@@ -117,19 +117,19 @@
   font-size: clamp(18px, min(3.8cqi, 6cqh), 34px);
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .flow-move--idle { visibility: hidden; }
-.flow-clock--moving { color: var(--accent); }
+.flow-clock--moving { color: var(--accent-text); }
 
 .flow-switch-title {
   font-size: clamp(44px, min(13cqi, 20cqh), 110px);
   font-weight: 900;
   line-height: 1;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .flow-switch-next { font-size: clamp(22px, 5cqi, 44px); font-weight: 800; }
-.flow-roundcard .flow-switch-title { color: var(--ok); }
+.flow-roundcard .flow-switch-title { color: var(--ok-text); }
 
 /* YOGA-5: the Sanskrit name, smaller and quieter than the English one it
    sits under. Display spelling only — the voice uses the phonetic form. */

@@ -11,6 +11,9 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:4173",
     trace: "retain-on-failure",
+    // Layout tests measure boxes, so the slide-in is off. session-layout.e2e.ts
+    // turns motion back on for itself.
+    contextOptions: { reducedMotion: "reduce" },
   },
   projects: [
     {

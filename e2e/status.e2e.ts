@@ -254,3 +254,24 @@ test("offline: last data, marked 'as of'", async ({ page }) => {
   await expect(page.getByTestId("status-stale")).toHaveText(/^Offline — as of \d\d:\d\d$/);
   await openMore(page);
 });
+
+// STATUS-RINGS. Synthetic week.
+const w = (name: string, done = true) => ({ name, done });
+const DAY_PARTS = { available: true, days: [
+  [[w("Mobility + core")], [], [w("Recovery yoga")]], [[], [], [w("Full Body B")]], [[w("Easy row")], [w("Intense yoga")], []],
+  [[], [], []], [[w("Row sprints")], [], [w("Full Body C")]], [[w("Mobility + core")], [], []], [[w("Row ladder", false)], [], []],
+].map(([morning, afternoon, evening], i) => ({
+  date: new Date(Date.parse(`${overview.date}T00:00:00Z`) - (6 - i) * 864e5).toISOString().slice(0, 10), parts: { morning, afternoon, evening } })) };
+
+test("the rings are first on the page, and a tapped day says what it was", async ({ page }) => {
+  await mockApi(page);
+  await page.route("**/api/health/day-parts", (r) => r.fulfill({ json: DAY_PARTS }));
+  await page.goto("/status");
+  await expect(page.getByTestId("status-rings")).toBeVisible();
+  const box = (await page.getByTestId("status-rings").boundingBox())!;
+  expect(box.y + box.height).toBeLessThan(page.viewportSize()!.height);
+  await page.waitForTimeout(300);
+  await shot(page, "status-rings");
+  await page.getByTestId(`ring-day-${DAY_PARTS.days[4].date}`).tap();
+  await expect(page.getByTestId("rings-note")).toContainText("Morning: Row sprints · Evening: Full Body C");
+});

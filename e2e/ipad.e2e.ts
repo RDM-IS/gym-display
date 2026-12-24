@@ -309,7 +309,7 @@ test("cardio_z2 steady (no exercises array) renders the timer, not a black scree
   await page.goto("/today");
   await page.getByRole("button", { name: "Start Workout" }).tap();
   await expect(page.locator(".glance-name")).toHaveText("Zone 2 Cardio");
-  await expect(page.locator(".glance-time")).toHaveText(/^(20:00|19:5\d)$/);
+  await expect(page.getByTestId("glance-time")).toHaveText(/^(20:00|19:5\d)$/);
   await expectSaneLayout(page);
   await expectTouchTargets(page);
   await shot(page, "4-cardio-z2");

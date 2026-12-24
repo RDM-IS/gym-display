@@ -33,6 +33,11 @@ async function mockApi(page: Page, data: unknown = overview) {
       return route.fulfill({ json: { today: overview.date, timezone: overview.timezone, range_from: from,
         range_to: to, days: overview.grid.days.filter((d) => d.plan_date >= from && d.plan_date <= to) } });
     }
+    if (path.endsWith("/day-parts")) {
+      return route.fulfill({ json: { available: true, days: [6, 5, 4, 3, 2, 1, 0].map((n) => ({
+        date: new Date(Date.parse(`${overview.date}T00:00:00Z`) - n * 864e5).toISOString().slice(0, 10),
+        parts: { morning: n % 2 ? [{ name: "Row ladder", done: true }] : [], afternoon: [], evening: n % 3 ? [{ name: "Full Body A", done: true }] : [] } })) } });
+    }
     return route.fulfill({ json: { by_exercise: {}, days: [] } });
   });
 }

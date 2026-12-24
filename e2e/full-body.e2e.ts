@@ -76,7 +76,7 @@ test("Full Body A, start to finish", async ({ page }) => {
     return { size: parseFloat(c.fontSize), bg: c.backgroundColor };
   });
   expect(look.size).toBeGreaterThanOrEqual(20);
-  expect(look.bg).toBe("rgb(255, 209, 102)");
+  expect(look.bg).toBe("rgb(184, 161, 217)");
   await shot(page, "4-recovering");
   await page.getByRole("button", { name: /Log Smith squat set 1/ }).tap();
   await expect.poll(() => posts.length).toBe(1);
