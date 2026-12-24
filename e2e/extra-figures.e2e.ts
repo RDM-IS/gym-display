@@ -55,7 +55,7 @@ test("a Core circuit step shows its figure", async ({ page }) => {
   await page.goto("/today");
   await page.getByRole("button", { name: "Start" }).tap();
   await page.clock.runFor(5_000);
-  const fig = page.locator('.glance-thumb[data-testid="pose-figure"]').first();
+  const fig = page.getByTestId("stage-figure");
   await expect(fig).toBeVisible();
   await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-circuit-figure.png` });
 });

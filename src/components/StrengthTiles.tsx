@@ -61,23 +61,29 @@ interface Props {
   /** This lift never takes a weight (bodyweight, band, TRX). Only then is a
    * missing weight "BW"; on a loaded lift it is a gap and says so. */
   noLoad?: boolean;
+  /** TODAYS-TARGET: the weight to lift now. It takes the big number, and the
+   * last set moves to the line under it. */
+  shoot?: number | null;
 }
 
 export default function StrengthTiles({
-  reps, cap, last, lastRound = null, compact = false, noLoad = false,
+  reps, cap, last, lastRound = null, compact = false, noLoad = false, shoot = null,
 }: Props) {
   const repsText = reps != null ? String(reps) : "—";
   const capText = cap != null ? fmt(cap) : "—";
   const repsLeft = repsLeftHint(cap);
 
   const hasWeight = last?.weight_lbs != null;
-  const lastText = hasWeight ? fmt(last!.weight_lbs!) : last && noLoad ? "BW" : "—";
-  const lastSub = last
+  const lastWas = hasWeight ? fmt(last!.weight_lbs!) : last && noLoad ? "BW" : "—";
+  const lastText = shoot != null ? fmt(shoot) : lastWas;
+  const lastLine = last
     ? [last.reps_done != null ? `×${last.reps_done}` : null,
        !hasWeight && !noLoad ? "no weight" : null,
        last.rpe_actual != null ? `RPE ${fmt(last.rpe_actual)}` : null]
         .filter(Boolean).join(" · ") || NBSP
     : "first time";
+  const lastSub = shoot != null && last
+    ? `${lastRound != null ? `Set ${lastRound}` : "Last"} ${lastWas} ${lastLine}` : lastLine;
 
   return (
     <div className={`stiles${compact ? " stiles--compact" : ""}`}
@@ -95,15 +101,15 @@ export default function StrengthTiles({
       </section>
 
       <section className="stile stile--last" data-testid="tile-last"
-               aria-label={`Last set${lastRound != null ? `, round ${lastRound} today` : ""} `
+               aria-label={shoot != null ? `Shoot for ${lastText} pounds. ${lastSub}` : `Last set${lastRound != null ? `, round ${lastRound} today` : ""} `
                            + `${hasWeight ? `${lastText} pounds` : last && !noLoad ? "no weight saved" : lastText}`}>
         <div className="stile-label" data-testid="tile-last-label">
-          {lastRound != null ? `Last — round ${lastRound}` : "Last"}
+          {shoot != null ? "Shoot for" : lastRound != null ? `Last — round ${lastRound}` : "Last"}
         </div>
         <div className="stile-num"
-             style={numStyle(charCount(lastText, hasWeight ? UNIT_CHARS : 0))}>
+             style={numStyle(charCount(lastText, hasWeight || shoot != null ? UNIT_CHARS : 0))}>
           {lastText}
-          {hasWeight && <span className="stile-unit">lb</span>}
+          {(hasWeight || shoot != null) && <span className="stile-unit">lb</span>}
         </div>
         <div className="stile-sub" data-testid="tile-last-sub">{lastSub}</div>
       </section>

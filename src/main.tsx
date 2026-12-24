@@ -16,6 +16,8 @@ import "./styles/music.css";
 import "./styles/circuit.css";
 import "./styles/prep.css";
 import "./styles/row-circuit.css";
+import "./styles/session.css";
+import "./styles/rings.css";
 
 const root = document.getElementById("root");
 if (!root) throw new Error("#root not found");

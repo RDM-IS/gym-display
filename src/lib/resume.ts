@@ -36,6 +36,22 @@ export function visitIndexAt(steps: Step[], cursor: Cursor, name: string): numbe
   return Math.max(1, cursor.currentRound);
 }
 
+/** 1-based visit of `name` that comes up at or after `cursor`. */
+export function upcomingVisit(steps: Step[], cursor: Cursor, name: string): number {
+  let c: Cursor | null = INITIAL_CURSOR;
+  let visits = 0, reached = false;
+  for (let i = 0; c && i < MAX_WALK; i++) {
+    if (c.stepIndex === cursor.stepIndex && c.currentRound === cursor.currentRound) reached = true;
+    const s = steps[c.stepIndex];
+    if (s?.kind === "exercise" && s.exerciseRef?.name === name) {
+      visits++;
+      if (reached) return visits;
+    }
+    c = nextCursor(steps, c);
+  }
+  return Math.max(1, visits);
+}
+
 /** Where a resumed workout should pick up: the first exercise visit whose set
  * isn't logged yet. Null when nothing is logged (start from the top, warmup
  * included) or when everything is (leave the cursor alone). */

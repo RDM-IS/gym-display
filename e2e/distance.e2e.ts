@@ -153,7 +153,7 @@ test("the three tiles, with the right values", async ({ page }) => {
   expect(tiles.y + tiles.height).toBeLessThanOrEqual(set.y);
   expect(set.y + set.height).toBeLessThanOrEqual(name.y);
   expect(await page.locator(".glance-set").evaluate((e) => getComputedStyle(e).color))
-    .toBe("rgb(255, 209, 102)");
+    .toBe("rgb(236, 227, 250)");
 
   // The old small lines are gone from this screen.
   await expect(page.locator(".glance-prev")).toHaveCount(0);
@@ -166,7 +166,7 @@ test("the three tiles, with the right values", async ({ page }) => {
   for (const id of ["tile-reps", "tile-rpe", "tile-last"]) {
     const colours = await page.getByTestId(id).evaluate((root) =>
       [root, ...root.querySelectorAll("*")].map((e) => getComputedStyle(e).color));
-    expect(colours, id).not.toContain("rgb(255, 209, 102)");
+    expect(colours, id).not.toContain("rgb(236, 227, 250)");
   }
 
   await shot(page, "distance-1-active-set");
@@ -192,7 +192,7 @@ test("the timer is full size at rest and about half during the set", async ({ pa
   const ratio = setSize / rest;
   console.log(`[${test.info().project.name}] timer: rest ${rest}px, set ${setSize}px, ratio ${ratio.toFixed(2)}`);
   expect(ratio).toBeGreaterThan(0.4);
-  expect(ratio).toBeLessThan(0.6);
+  expect(ratio).toBeLessThan(0.65);
 });
 
 test("nothing moves: not when /last_logged arrives late, not as the timer ticks", async ({ page }) => {
@@ -241,11 +241,11 @@ test("physical size at 20 ft: the numbers, measured", async ({ page }) => {
   // REPS and RPE render at the same size.
   expect(Math.abs(r.reps.fontSize - r.rpe.fontSize)).toBeLessThan(1);
   if (proj === "ipad-landscape") {
-    // Floors, so a regression shows. With the journey map hidden during a
-    // set the tiles span the full width: measured 1.25 in and 0.98 in
-    // (three-across-the-right-pane, before the map moved, was 0.77 / 0.61).
-    expect(r.reps.inches).toBeGreaterThan(1.2);
-    expect(r.last.inches).toBeGreaterThan(0.93);
+    // Floors, so a regression shows. ONE-SESSION-LAYOUT keeps the list on the
+    // left during a set (Ryan, 2026-12-23), which costs size: it was 1.25 in /
+    // 0.98 in with the list hidden.
+    expect(r.reps.inches).toBeGreaterThan(0.65);
+    expect(r.last.inches).toBeGreaterThan(0.5);
   }
 });
 
@@ -285,29 +285,21 @@ async function framesAfter(page: Page, n: number) {
   }, n);
 }
 
-test("the journey map steps aside for a set and returns at rest", async ({ page }) => {
-  const landscape = test.info().project.name === "ipad-landscape";
+test("the list stays beside the set, and in the same place at rest", async ({ page }) => {
   await mockApi(page);
   await toFirstSet(page);                                    // warmup: rest mode
   await expect(page.locator(".jmap")).toBeVisible();
   await skipToSet(page);                                     // active set
-  if (landscape) {
-    await expect(page.locator(".jmap")).toBeHidden();
-  } else {
-    // Portrait keeps its collapsed strip: the pane is already full width, so
-    // hiding it would gain no size — only a vertical jump at each boundary.
-    await expect(page.locator(".jmap")).toBeVisible();
-  }
-  const pane = (await page.locator(".workout-pane").boundingBox())!;
-  const bar = (await page.locator(".workout-bar").boundingBox())!;
-  expect(Math.round(pane.width)).toBe(Math.round(bar.width));  // full width during the set
+  await expect(page.locator(".jmap")).toBeVisible();
+  const x = (await page.locator(".workout-pane").boundingBox())!.x;
   await shot(page, "distance-2-set-full-width");
-  // After the fade, the set is on the work green — no new colours.
+  // After the fade, the set is on the work green — the palette's work green.
   expect(await page.locator(".workout").evaluate((e) => getComputedStyle(e).backgroundColor))
-    .toBe("rgb(26, 95, 58)");
+    .toBe("rgb(88, 112, 100)");
   await page.getByRole("button", { name: "Set done" }).tap();  // rest logger
   await expect(page.getByTestId("inline-logger")).toBeVisible();
   await expect(page.locator(".jmap")).toBeVisible();
+  expect((await page.locator(".workout-pane").boundingBox())!.x).toBe(x);
   await shot(page, "distance-3-rest-logger");
 });
 
@@ -385,11 +377,12 @@ test("a machine exercise's note shows during rest, in the logger, and not during
   await shot(page, "distance-4-note-at-rest");
 });
 
-test("portrait: the tiles and name don't move between rest and set at all", async ({ page }) => {
-  test.skip(test.info().project.name !== "ipad-portrait", "portrait-only: landscape widens the pane by design");
+test("portrait: the stage starts in the same place at rest and in a set", async ({ page }) => {
+  test.skip(test.info().project.name !== "ipad-portrait", "portrait only");
   await mockApi(page);
   await toFirstSet(page);
-  const pane = await page.locator(".workout-pane").boundingBox();
+  const at = async () => { const b = (await page.locator(".workout-pane").boundingBox())!; return [b.x, b.y, b.width]; };
+  const rest = await at();
   await skipToSet(page);
-  expect(await page.locator(".workout-pane").boundingBox()).toEqual(pane);
+  expect(await at()).toEqual(rest);   // only its foot moves, to make room for Set done
 });

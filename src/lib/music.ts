@@ -30,6 +30,8 @@ export const PLAYLISTS: Partial<Record<SessionType, Playlist>> = {
   yoga_strength: PURE_YOGA,
   core: PURE_YOGA,
   mobility: PURE_YOGA,
+  post_drive_yoga: PURE_YOGA,
+  mobility_core: PURE_YOGA,
 };
 
 export function playlistFor(sessionType: SessionType | string | null | undefined): Playlist | null {

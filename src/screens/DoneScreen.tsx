@@ -1,5 +1,8 @@
+import { heldSec } from "../lib/sides";
 import { useMemo, useReducer, useState } from "react";
 import InlineExerciseLogger from "../components/InlineExerciseLogger";
+import GentleSummary from "../components/GentleSummary";
+import { GENTLE, movesDone, movesNeeded } from "../lib/gentle";
 import CardioFinishCard from "../components/CardioFinishCard";
 import { cardioExerciseName, isCardioPlan } from "../lib/cardio-finish";
 import RpeChips from "../components/RpeChips";
@@ -84,6 +87,8 @@ export default function DoneScreen({
   );
 
   const [adding, setAdding] = useState(false);
+  const moves = useMemo(() => (GENTLE.has(plan.session_type) ? movesDone(plan, sessionSets, serverLoggedCount) : null),
+    [plan, sessionSets, serverLoggedCount]);
   const anyLogged = Object.values(sessionSets).some((a) => a.length > 0)
     || Object.values(serverLoggedCount).some((n) => n > 0);
   const allLogged = unlogged.length === 0;
@@ -91,10 +96,11 @@ export default function DoneScreen({
   return (
     <div className="screen screen--scroll done-screen">
       <header className="done-header">
-        <div className="h1">{hasSummary ? "Workout Complete" : "Nice work"}</div>
+        <div className="h1">{moves && moves.done < movesNeeded(moves.total) ? "Ended early"
+          : hasSummary ? "Workout Complete" : "Nice work"}</div>
         <div className="done-elapsed mono">{formatMMSS(total_elapsed_sec)}</div>
         <div className="done-meta">
-          {allLogged
+          {moves ? `${moves.done} of ${moves.total} moves done.` : allLogged
             ? "All sets logged."
             : `${unlogged.length} ${unlogged.length === 1 ? "set" : "sets"} not logged. That's fine to leave.`}
         </div>
@@ -102,7 +108,9 @@ export default function DoneScreen({
 
       <section className="done-section">
         <h2 className="section-title">Session summary</h2>
-        {isCardioPlan(plan) && loggedCountFor(cardioExerciseName(plan), sessionSets, serverLoggedCount) === 0 ? (
+        {moves ? (
+          <GentleSummary plan={plan} moves={moves} elapsed_sec={total_elapsed_sec} onLogged={onSummaryLogged} onEnd={onBack} />
+        ) : isCardioPlan(plan) && loggedCountFor(cardioExerciseName(plan), sessionSets, serverLoggedCount) === 0 ? (
           <CardioFinishCard
             plan={plan}
             elapsed_sec={total_elapsed_sec}
@@ -117,7 +125,7 @@ export default function DoneScreen({
         )}
       </section>
 
-      {!allLogged && (
+      {!allLogged && !moves && (
         <section className="done-section">
           <button type="button" className="btn btn--block" aria-expanded={adding} data-testid="add-unlogged"
                   onClick={() => setAdding((v) => !v)}>
@@ -175,7 +183,7 @@ function UnloggedSlotCard({
     slot.exercise.format,
     slot.exercise.target_load_lbs ?? null,
     slot.exercise.target_reps ?? null,
-    slot.exercise.duration_sec ?? null,
+    heldSec(slot.exercise),
     sessionSets,
     lastLogged,
     slot.exercise.load_from != null,

@@ -203,20 +203,19 @@ describe("every Extra resolves to a figure", () => {
   });
 });
 
-describe("the circuit screen has a figure slot", () => {
-  it("WorkoutScreen renders PoseFigure by exercise name in both layouts", async () => {
-    const src = (await import("../src/screens/WorkoutScreen.tsx?raw")).default;
-    // Both the reps layout and the timed layout, each above the name.
-    const uses = src.match(/<PoseFigure name=\{name\} className="glance-thumb" \/>/g);
-    expect(uses, "both glance layouts need the slot").toHaveLength(2);
+describe("the stage figure", () => {
+  it("moves when the exercise has two positions, holds still otherwise", async () => {
+    const { default: Figure } = await import("../src/components/Figure");
+    const a = render(<Figure name="Cat-cow" />);
+    expect(a.container.querySelectorAll(".move-frame")).toHaveLength(2);
+    const b = render(<Figure name="Child's pose" />);
+    expect(b.container.querySelector("[data-testid='pose-figure']")).not.toBeNull();
   });
-
-  it("the slot is sized like the flow's, from the viewport height", async () => {
-    // Read from disk: vite's `?raw` returns "" for CSS under vitest.
-    const { readFileSync } = await import("node:fs");
-    const css = readFileSync("src/styles/workout.css", "utf8");   // vitest runs at the repo root
-    // Beside the name, so it costs no height in a pane that is already full.
-    expect(css).toMatch(/\.glance-name-row\s*\{[^}]*display:\s*flex/);
-    expect(css).toMatch(/\.glance-thumb svg/);
+  it("draws nothing rather than the wrong lift", async () => {
+    const { default: Figure } = await import("../src/components/Figure");
+    // moveFor()'s loose match would give these the TRX strap row and a lunge.
+    for (const name of ["1-arm DB row", "Smith squat"]) {
+      expect(render(<Figure name={name} />).container.firstChild).toBeNull();
+    }
   });
 });

@@ -1,8 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchLibrary, fetchRecommend, fetchStrengthNext, postMakeup, type FetchStatusResult,
+import { fetchLibrary, fetchRecommend, fetchStrengthNext, fetchWeekProgram, postMakeup, type FetchStatusResult,
          type Recommendation } from "../lib/api";
 import { ADHOC_PLAN_ID } from "../lib/adhoc";
 import { FULL_BODY_TYPES, STRENGTH_TYPES, strengthLabel } from "../lib/format";
+import Wheel from "../components/Wheel";
+import { buildMenu, type MenuGo } from "../lib/menu";
+import WeekPlanCard from "../components/WeekPlanCard";
+import { liftRoomToday, moveLift, type PlanStart, type WeekProgram } from "../lib/week-program";
 import { counterView, countsTypes } from "../lib/strengthCounter";
 import type { LibraryLocation, LibraryResponse, LibrarySession, Plan } from "../lib/types";
 
@@ -34,6 +38,8 @@ interface Props {
   onOpenRowLadder?: () => void;
   /** QUICK-START: open a ride or run ladder. */
   onOpenLadder?: (kind: "ride" | "run") => void;
+  /** WEEK-PROGRAM: open the sprint or steady screen, from the plan or bare. */
+  onOpenCardio?: (start: Extract<PlanStart, { type: "sprints" | "steady" }> | "sprints" | "steady") => void;
 }
 
 /** QUICK-START buttons for these library session types; the Extras list below
@@ -67,7 +73,7 @@ export function planFromLibrary(s: LibrarySession, today: string): Plan {
 }
 
 export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, status = null, onOpenRowCircuit,
-                                       onOpenRowLadder, onOpenLadder }: Props) {
+                                       onOpenRowLadder, onOpenLadder, onOpenCardio }: Props) {
   const counter = counterView(status);
   const counts = countsTypes(status);
   const [nextStrength, setNextStrength] = useState<string | null>(null);
@@ -87,6 +93,12 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
     });
     return () => { live = false; };
   }, []);
+  const [week, setWeek] = useState<WeekProgram | null>(null);
+  useEffect(() => {
+    let live = true;
+    void fetchWeekProgram().then((w) => { if (live) setWeek(w); });
+    return () => { live = false; };
+  }, []);
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [makeup, setMakeup] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   const [locKey, setLocKey] = useState<string | null>(null);   // null = today's
@@ -102,11 +114,14 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
   }, []);
 
   const lib = load.state === "ok" && load.data.available ? load.data : null;
+  // Today's room: where today's lift is, else where the cycle says he is.
+  const liftRoom = liftRoomToday(week);
+  const todayKey = lib?.locations.some((l) => l.key === liftRoom) ? liftRoom : lib?.today_location_key ?? null;
   const location: LibraryLocation | null = useMemo(() => {
     if (!lib) return null;
-    const key = locKey ?? lib.today_location_key;
+    const key = locKey ?? todayKey;
     return lib.locations.find((l) => l.key === key) ?? null;
-  }, [lib, locKey]);
+  }, [lib, locKey, todayKey]);
 
   if (load.state === "loading") {
     return <div className="screen screen--center"><div className="h2 dim">Loading sessions…</div></div>;
@@ -128,7 +143,32 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
     );
   }
   const data = load.data;
-  const isToday = (locKey ?? data.today_location_key) === data.today_location_key;
+  const isToday = (locKey ?? todayKey) === todayKey;
+  // RECOMMEND is worked out for the cycle's room, so it only speaks for that one.
+  const recHere = isToday && todayKey === data.today_location_key;
+
+  // WEEK-PROGRAM: the plan names the room, and a room he picks by hand moves
+  // today's lift (moveLift). Each Start opens that room's own version.
+  const planned = (s: Extract<PlanStart, { type: "session" }>) =>
+    data.locations.find((l) => l.key === s.location_key)?.sessions.find((x) => x.session_type === s.session_type);
+  const canStart = (s: PlanStart) =>
+    s.type === "session" ? !!planned(s) : s.type === "ladder"
+      ? !!(s.ladder === "ladder" ? onOpenRowLadder : onOpenLadder) : !!onOpenCardio;
+  const startPlan = (s: PlanStart) => {
+    if (s.type === "session") {
+      const found = planned(s);
+      if (found) onLaunch(planFromLibrary(found, data.today), found.session_type);
+    } else if (s.type === "ladder") {
+      if (s.ladder === "ladder") onOpenRowLadder?.(); else onOpenLadder?.(s.ladder);
+    } else onOpenCardio?.(s);
+  };
+  const go = (g: MenuGo) => {
+    if (g.type !== "open") return startPlan(g);
+    if (g.screen === "row_circuit") onOpenRowCircuit?.();
+    else if (g.screen === "ladder") onOpenRowLadder?.();
+    else if (g.screen === "sprints") onOpenCardio?.("sprints");
+    else onOpenLadder?.(g.screen);
+  };
 
   return (
     <div className="screen screen--scroll library">
@@ -179,7 +219,7 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
       <div className="library-loc">
         <button
           type="button"
-          className="chip chip--on"
+          className="chip flag-chip chip--on"
           aria-label="Change location for this session"
           onClick={() => setPicking((p) => !p)}
         >
@@ -188,13 +228,13 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
         </button>
       </div>
       {picking && (
-        <div className="chip-row library-loc-pick" role="group" aria-label="Locations">
+        <div className="chip-row chip-row--flags library-loc-pick" role="group" aria-label="Locations">
           {data.locations.map((l) => (
             <button
               key={l.key}
               type="button"
-              className={`chip${l.key === location?.key ? " chip--on" : ""}`}
-              onClick={() => { setLocKey(l.key === data.today_location_key ? null : l.key); setPicking(false); }}
+              className={`chip flag-chip${l.key === location?.key ? " chip--on" : ""}`}
+              onClick={() => { setLocKey(l.key === todayKey ? null : l.key); setPicking(false); }}
             >
               {l.display}
             </button>
@@ -206,15 +246,23 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
           Built for {data.generated_on} — send "rebuild sessions" to Artemis.
         </p>
       )}
+      {/* WHEEL: the plan beside the picker. Everything below is the same set of
+          sessions as a list, one tap away. */}
+      <div className="library-top">
+        <WeekPlanCard week={locKey ? moveLift(week, location, nextStrength) : week} canStart={canStart} onStart={startPlan} />
+        {location && <Wheel root={buildMenu(location, nextStrength)} onGo={go} />}
+      </div>
+      <details className="library-all">
+        <summary className="btn" data-testid="library-list">All sessions as a list</summary>
       {location && (
         <QuickStart
           // RECOMMEND: only for TODAY'S room -- a highlight on a room he has
           // picked for this launch only would be a recommendation for a day
           // that isn't happening.
-          rec={isToday && rec?.available ? rec : null}
+          rec={recHere && rec?.available ? rec : null}
           location={location} today={data.today} nextStrength={nextStrength} strengthErr={strengthErr}
           onLaunch={onLaunch} onOpenRowCircuit={onOpenRowCircuit} onOpenRowLadder={onOpenRowLadder}
-          onOpenLadder={onOpenLadder} counts={counts}
+          onOpenLadder={onOpenLadder} onOpenCardio={onOpenCardio} counts={counts}
         />
       )}
       <h3 className="section-title library-extras-title">More</h3>
@@ -229,8 +277,8 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
             <button
               key={s.session_type}
               type="button"
-              data-recommended={isToday && rec?.available && rec.more?.includes(s.session_type) ? "true" : undefined}
-              className={`btn btn--block library-item${isToday && rec?.available && rec.more?.includes(s.session_type) ? " quick-btn--rec" : ""}`}
+              data-recommended={recHere && rec?.available && rec.more?.includes(s.session_type) ? "true" : undefined}
+              className={`btn btn--block library-item${recHere && rec?.available && rec.more?.includes(s.session_type) ? " quick-btn--rec" : ""}`}
               onClick={() => onLaunch(planFromLibrary(s, data.today), s.session_type)}
             >
               <span className="library-name">{s.display_name}</span>
@@ -244,6 +292,7 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
         Extras are low-impact work on top of the plan — they count toward your
         history, never against it.
       </p>
+      </details>
     </div>
   );
 }
@@ -252,7 +301,7 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
 // QUICK-START (Ryan, 2026-10-20): "avoid overly complicated automation. Give me
 // buttons to decide what I want to do and when."
 //
-//   Cardio:   Row (+ floor) · Ride · Run   — the same ladder, spm or bpm
+//   Cardio:   Row (+ floor) · Ride · Run   — the same ladder: strokes, watts, pace or heart rate
 //   Strength: next in the A → B → C rotation, built for the room picked above
 //   Yoga — Intense · Recovery
 //
@@ -268,11 +317,12 @@ function CountsTag({ type, counts }: { type: string; counts: ReadonlySet<string>
 }
 
 function QuickStart({ rec, location, today, nextStrength, strengthErr, onLaunch, onOpenRowCircuit,
-                      onOpenRowLadder, onOpenLadder, counts }: {
+                      onOpenRowLadder, onOpenLadder, onOpenCardio, counts }: {
   rec: Recommendation | null;
   location: LibraryLocation; today: string; nextStrength: string | null; strengthErr: string | null;
   onLaunch: Props["onLaunch"]; onOpenRowCircuit?: () => void; onOpenRowLadder?: () => void;
   onOpenLadder?: (kind: "ride" | "run") => void;
+  onOpenCardio?: Props["onOpenCardio"];
   counts: ReadonlySet<string>;
 }) {
   const find = (t: string) => location.sessions.find((s) => s.session_type === t) ?? null;
@@ -303,7 +353,7 @@ function QuickStart({ rec, location, today, nextStrength, strengthErr, onLaunch,
       <div className="quick-row" role="group" aria-label="Cardio">
         {onOpenRowLadder && (
           <button type="button" className={cls("row")} data-testid="quick-row" onClick={onOpenRowLadder}>
-            <span className="quick-name">Row</span>{tag("row")}<span className="quick-sub">ladder · spm</span>
+            <span className="quick-name">Row</span>{tag("row")}<span className="quick-sub">ladder · stroke rate</span>
           </button>
         )}
         {onOpenRowCircuit && (
@@ -315,14 +365,24 @@ function QuickStart({ rec, location, today, nextStrength, strengthErr, onLaunch,
         {onOpenLadder && (
           <>
             <button type="button" className={cls("ride")} data-testid="quick-ride" onClick={() => onOpenLadder("ride")}>
-              <span className="quick-name">Ride</span>{tag("ride")}<span className="quick-sub">ladder · bpm</span>
+              <span className="quick-name">Ride</span>{tag("ride")}<span className="quick-sub">ladder · watts</span>
             </button>
             <button type="button" className={cls("run")} data-testid="quick-run" onClick={() => onOpenLadder("run")}>
-              <span className="quick-name">Run</span>{tag("run")}<span className="quick-sub">ladder · bpm</span>
+              <span className="quick-name">Run</span>{tag("run")}<span className="quick-sub">ladder · min per mile</span>
             </button>
           </>
         )}
       </div>
+      {onOpenCardio && (
+        <div className="quick-row" role="group" aria-label="More cardio">
+          <button type="button" className="btn quick-btn" data-testid="quick-sprints" onClick={() => onOpenCardio("sprints")}>
+            <span className="quick-name">Sprints</span><span className="quick-sub">row · you set both paces</span>
+          </button>
+          <button type="button" className="btn quick-btn" data-testid="quick-steady" onClick={() => onOpenCardio("steady")}>
+            <span className="quick-name">Steady</span><span className="quick-sub">one easy pace</span>
+          </button>
+        </div>
+      )}
       <div className="quick-row" role="group" aria-label="Strength">
         {fullBody.map((s) => {
           const next = s.session_type === nextStrength;

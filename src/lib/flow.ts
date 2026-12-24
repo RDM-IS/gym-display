@@ -379,6 +379,12 @@ export function formatClock(sec: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+/** Ended by hand, or skipped to the end: it counts once half the time was
+ * really done, the same bar as sprints and ladders. */
+export function finishedKind(elapsedMs: number, totalSec: number): "complete" | "partial" {
+  return elapsedMs * 2 >= totalSec * 1000 ? "complete" : "partial";
+}
+
 /** session_summary notes for automatic logging. */
 export function flowLogNotes(kind: "complete" | "partial", elapsedMs: number, totalSec: number): string {
   const mins = (ms: number) => Math.floor(ms / 60000);

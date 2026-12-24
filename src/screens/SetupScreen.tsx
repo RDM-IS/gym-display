@@ -1,7 +1,15 @@
+import { createContext, useContext, useEffect, useState } from "react";
+import { fetchLastLogged, fetchSessions } from "../lib/api";
+import { coachLine } from "../lib/coach";
+import { isRangeLift, targetFor, type Target } from "../lib/target";
+import { totalSetsFor } from "../lib/log-state";
+import { holdWords } from "../lib/sides";
 import type {
   CircuitBlocks,
   Finisher,
   IntervalsBlocks,
+  LastLoggedEntry,
+  SessionDayRow,
   MobilityBlocks,
   Plan,
   PlannedExercise,
@@ -28,9 +36,45 @@ interface Props {
   onSwap?: (name: string) => void;
 }
 
+type History = { last: Record<string, LastLoggedEntry>; days: SessionDayRow[] };
+
+/** TODAYS-TARGET on Setup: opening weight for each Full Body lift, so the rack
+ * can be loaded before Start. Empty until the history is in, and stays empty if
+ * it can't be read: no number is better than a wrong one. */
+function useTargets(plan: Plan): ReadonlyMap<string, Target> {
+  const lifts = plan.blocks?.type === "circuit" ? (plan.blocks.exercises ?? []).filter(isRangeLift) : [];
+  const names = lifts.flatMap((e) => [e.name, ...(e.alt ? [e.alt.name] : [])]).sort().join(",");
+  const [h, setH] = useState<History | null>(null);
+  useEffect(() => {
+    if (!names) return;
+    let live = true;
+    void Promise.all([fetchLastLogged(names.split(",")), fetchSessions(30)]).then(([l, s]) => {
+      if (live && l.status === "ok") {
+        setH({ last: l.data.by_exercise ?? {}, days: s.status === "ok" ? s.data.days ?? [] : [] });
+      }
+    });
+    return () => { live = false; };
+  }, [names]);
+  const out = new Map<string, Target>();
+  if (h) for (const ex of lifts) {
+    const t = targetFor({ plan, ex, setNum: 1, total: totalSetsFor(plan, ex.name), date: plan.plan_date,
+                          last: h.last[ex.name] ?? null, today: [], days: h.days });
+    if (t) out.set(ex.name, t);
+  }
+  return out;
+}
+
+const Targets = createContext<ReadonlyMap<string, Target>>(new Map());
+
+const targetWords = (t: Target) =>
+  t.weight != null ? `${t.weight === 0 ? "empty bar" : `${t.weight} lb`} × ${t.reps}` : t.why === "first" ? "first time, pick a weight" : `${t.reps} reps`;
+
 export default function SetupScreen({ plan, interrupted, onStart, onNavigate, onSwap }: Props) {
   const equipment = dedupe(plan.blocks?.equipment ?? undefined);
   const setupNotes = dedupe(plan.blocks?.setup_notes ?? undefined);
+  const targets = useTargets(plan);
+  // One thing to beat: the first lift's.
+  const [lead] = targets;
 
   return (
     <div className="screen setup">
@@ -49,6 +93,13 @@ export default function SetupScreen({ plan, interrupted, onStart, onNavigate, on
       )}
 
       <div className="setup-scroll">
+        {lead && (
+          <Section title="Today's order">
+            <div className="list setup-order" data-testid="setup-order">
+              <strong>{lead[0]}: {targetWords(lead[1])}.</strong> {coachLine(lead[1], `${plan.plan_date}${lead[0]}`)}
+            </div>
+          </Section>
+        )}
         {equipment.length > 0 && (
           <Section title="Equipment">
             <ul className="list list--chips">
@@ -65,7 +116,9 @@ export default function SetupScreen({ plan, interrupted, onStart, onNavigate, on
           </Section>
         )}
 
+        <Targets.Provider value={targets}>
         <BlockDetail blocks={plan.blocks} sessionRpe={plan.blocks?.rpe_cap ?? null} onSwap={onSwap} />
+        </Targets.Provider>
         {plan.blocks?.mobility_min ? (
           <Section title={`Mobility — ${plan.blocks.mobility_min} min`}>
             <div className="list">{(plan.blocks.mobility_focus ?? []).join(", ") || "general"}</div>
@@ -128,7 +181,7 @@ function exerciseLine(ex: PlannedExercise): string {
   const target =
     ex.format === "reps"
       ? `${ex.rep_low != null ? `${ex.rep_low}–` : ""}${ex.target_reps ?? "?"} reps`
-      : `${ex.duration_sec ?? "?"} sec`;
+      : holdWords(ex, " sec");
   const load =
     ex.target_load_lbs != null && ex.format === "reps"
       ? ` @ ~${ex.target_load_lbs} lb`
@@ -139,9 +192,11 @@ function exerciseLine(ex: PlannedExercise): string {
 function ExerciseList({ exercises, rounds, sessionRpe, onSwap }: {
   exercises: PlannedExercise[]; rounds: number; sessionRpe: number | null; onSwap?: OnSwap;
 }) {
+  const targets = useContext(Targets);
   return (
     <ul className="list">
       {exercises.map((ex, i) => {
+        const t = targets.get(ex.name);
         const tags = exerciseTags(ex, sessionRpe);
         const sets = exerciseSets(ex, rounds);
         return (
@@ -150,6 +205,7 @@ function ExerciseList({ exercises, rounds, sessionRpe, onSwap }: {
             {" — "}
             {sets !== rounds ? `${sets} set${sets === 1 ? "" : "s"} × ` : ""}
             {exerciseLine(ex)}
+            {t && <span className="setup-target" data-testid="setup-target"> · {targetWords(t)}</span>}
             {tags.length > 0 && <span className="exercise-tags"> · {tags.join(" · ")}</span>}
             {ex.min_rest_sec != null && setupReminder(ex.notes) && (
               <span className="dim"> · {setupReminder(ex.notes)}</span>

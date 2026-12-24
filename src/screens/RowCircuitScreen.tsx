@@ -1,11 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Stepper from "../components/Stepper";
-import MoveFigure from "../assets/circuit/MoveFigure";
+import SessionList, { type ListRow } from "../components/SessionList";
+import { EndAsk, SessionControls, SessionShell, StageCards, useStacked } from "../components/SessionShell";
+import Figure from "../components/Figure";
+import SwitchSides from "../components/SwitchSides";
+import { SIDE_LABEL, sideNow, type SidePhase } from "../lib/sides";
+import { CARD_LABEL, HELD, METERS_PER_MILE, mph, UNIT_LABEL, UNIT_NAME, valueNum, valueText, type RcUnit } from "../lib/units";
+import { CARDIO_ORDER } from "../lib/coach";
 import { fetchRowCircuit } from "../lib/api";
-import { audioStatus, isMuted, speak, stopSpeech, subscribeAudio, toggleMuted, unlockAudio, unlockSpeech } from "../lib/audio";
+import { beepEndOfRest, beepEndOfWork, speak, stopSpeech, unlockAudio, unlockSpeech } from "../lib/audio";
 import { submitLog } from "../lib/log-queue";
 import { acquireWakeLock, releaseWakeLock } from "../lib/wake-lock";
 import {
+  back,
+  backTo,
   buildTimeline,
   initialState,
   jumpToFinal,
@@ -54,7 +62,8 @@ import {
 // ---------------------------------------------------------------------------
 
 interface Props {
-  kind?: RcKind;
+  /** Sprints have their own start screen (SprintsScreen). */
+  kind?: Exclude<RcKind, "sprints">;
   /** The day's planned row this session IS, when launched from Today. */
   planId?: number | null;
   onRunningChange?: (running: boolean) => void;
@@ -84,6 +93,7 @@ function figureFor(items: RcItem[], index: number, machine: string | null = "Row
  * there is no bike figure yet, so a ride shows none rather than a wrong one. */
 const MACHINE_FIGURE: Record<RcKind, string | null> = {
   circuit: "Rowing machine", ladder: "Rowing machine", ride: null, run: "Jog in place",
+  sprints: "Rowing machine",
 };
 type Phase = "ready" | "running" | "done";
 type Load =
@@ -100,6 +110,7 @@ function clock(sec: number): string {
 
 const TITLES: Record<RcKind, string> = {
   circuit: "Row circuit", ladder: "Row ladder", ride: "Ride ladder", run: "Run ladder",
+  sprints: "Row sprints",
 };
 
 export default function RowCircuitScreen({ kind = "circuit", planId = null, onRunningChange, onExit }: Props) {
@@ -108,20 +119,27 @@ export default function RowCircuitScreen({ kind = "circuit", planId = null, onRu
   const [lever, setLever] = useState<Lever | null>(null);
   const [restMode, setRestMode] = useState<RestMode>("easy");
   const [phase, setPhase] = useState<Phase>("ready");
+  // LADDER-UNITS: what he used last until he picks; `first` is his own opening
+  // number, offered only before there is any history.
+  const [unit, setUnit] = useState<RcUnit | "last">("last");
+  const [first, setFirst] = useState<number | null>(null);
+  const [pending, setPending] = useState(true);
 
   useEffect(() => {
     let live = true;
-    setLoad({ state: "loading" });
-    void fetchRowCircuit(rounds, kind).then((r) => {
+    setPending(true);
+    // The numbers on screen stay until the new ones are in; Start waits.
+    setLoad((cur) => (cur.state === "ok" ? cur : { state: "loading" }));
+    const id = window.setTimeout(() => void fetchRowCircuit(rounds, kind, unit, first).then((r) => {
       if (!live) return;
+      setPending(false);
       if (r.status === "error") return setLoad({ state: "error", message: r.message });
       if (!r.data.available) return setLoad({ state: "unavailable", reason: r.data.reason });
       setLoad({ state: "ok", rx: r.data });
-      setRounds(r.data.rounds);
       setLever(r.data.default);
-    });
-    return () => { live = false; };
-  }, [rounds, kind]);
+    }), first == null ? 0 : 250);              // holding + sends one request, not twenty
+    return () => { live = false; window.clearTimeout(id); };
+  }, [rounds, kind, unit, first]);
 
   useEffect(() => { onRunningChange?.(phase === "running"); }, [phase, onRunningChange]);
   useEffect(() => () => onRunningChange?.(false), [onRunningChange]);
@@ -146,7 +164,8 @@ export default function RowCircuitScreen({ kind = "circuit", planId = null, onRu
   if (phase === "ready") {
     return (
       <ReadyScreen
-        rx={rx} lever={lever} restMode={restMode}
+        rx={rx} lever={lever} restMode={restMode} pending={pending} first={first} rounds={rounds ?? rx.rounds}
+        onUnit={(u) => { setFirst(null); setUnit(u); }} onFirst={setFirst}
         onRounds={(n) => setRounds(n)} onLever={setLever} onRestMode={setRestMode}
         onStart={() => {
           // Inside the tap: iOS unlocks audio, speech and the wake lock only
@@ -167,23 +186,43 @@ export default function RowCircuitScreen({ kind = "circuit", planId = null, onRu
 
 // ---------------------------------------------------------------------------
 
-function ReadyScreen({ rx, lever, restMode, onRounds, onLever, onRestMode, onStart }: {
+function ReadyScreen({ rx, lever, restMode, pending, first, rounds, onUnit, onFirst, onRounds, onLever, onRestMode, onStart }: {
   rx: RcPrescription; lever: Lever; restMode: RestMode;
+  /** What he asked for; `rx.rounds` is only what the last answer was for. */
+  rounds: number;
+  pending: boolean; first: number | null; onUnit: (u: RcUnit) => void; onFirst: (v: number) => void;
   onRounds: (n: number) => void; onLever: (l: Lever) => void;
   onRestMode: (m: RestMode) => void; onStart: () => void;
 }) {
   const items = useMemo(() => buildTimeline(rx, lever, restMode), [rx, lever, restMode]);
   const chosen = rx.options[lever];
+  const unit = unitOf(rx);
+  const opening = first ?? rx.base[0]?.spm ?? null;
   return (
     <div className="screen screen--scroll rc-ready" data-testid="rc-ready">
       <div className="h1">{rx.display_name}</div>
       <div className="h2 dim">
-        ~{Math.round(plannedSec(items) / 60)} min · {rx.rounds} rounds · {Math.round(chosen.row_sec / 60)} min rowing
+        ~{Math.round(plannedSec(items) / 60)} min · {rx.rounds} rounds · {Math.round(chosen.row_sec / 60)} min {rx.kind === "ride" ? "riding" : rx.kind === "run" ? "running" : "rowing"}
       </div>
+      {(rx.kind === "ladder" || unit !== "spm") && <p className="desc" data-testid="rc-order">{CARDIO_ORDER.ladder}</p>}
+      {(rx.units?.length ?? 0) > 1 && (
+        <div className="chip-row chip-row--flags" role="group" aria-label="Climb by">
+          {rx.units!.map((u) => (
+            <button key={u} type="button" className={`chip${u === unit ? " chip--on" : ""}`} aria-pressed={u === unit}
+                    data-testid={`rc-unit-${u}`} onClick={() => { if (u !== unit) onUnit(u); }}>{UNIT_NAME[u]}</button>
+          ))}
+        </div>
+      )}
 
       <div className="rc-rounds">
-        <Stepper label="Rounds" value={rx.rounds} step={1} min={rx.min_rounds} max={rx.max_rounds}
+        <Stepper label="Rounds" value={rounds} step={1} min={rx.min_rounds} max={rx.max_rounds}
           onChange={(v) => { if (v != null) onRounds(v); }} />
+        {unit !== "spm" && !rx.has_history && opening != null && (
+          <Stepper label="Round 1" unit={UNIT_LABEL[unit]} value={opening} step={rx.step ?? 1}
+            min={rx.value_min} max={rx.value_max} format={unit === "pace" ? (v) => valueNum(v, unit) : undefined}
+            sub={unit === "pace" ? `${mph(opening)} mph` : "First time: pick an easy start"}
+            onChange={(v) => { if (v != null) onFirst(v); }} />
+        )}
       </div>
 
       <div className="rc-options" role="radiogroup" aria-label="Progression">
@@ -196,11 +235,11 @@ function ReadyScreen({ rx, lever, restMode, onRounds, onLever, onRestMode, onSta
               disabled={!o.ok} onClick={() => onLever(lv)}>
               <span className="rc-option-head">
                 {lv === "rate"
-                  ? (unitOf(rx) === "bpm" ? `+${rx.step ?? 5} bpm` : "+1 stroke/min")
+                  ? (rx.rate_label ?? (unit === "bpm" ? `+${rx.step ?? 5} bpm` : "+1 stroke/min"))
                   : (rx.time_label ?? "+1:00 each round")}
                 {rx.default === lv && <span className="chip rc-default">default</span>}
               </span>
-              <span className="rc-option-body mono">{summaryLine(o)}</span>
+              <span className="rc-option-body mono">{summaryLine(o, unitOf(rx))}</span>
               {!o.ok && <span className="rc-option-why">{o.reason}</span>}
             </button>
           );
@@ -209,7 +248,7 @@ function ReadyScreen({ rx, lever, restMode, onRounds, onLever, onRestMode, onSta
       <button type="button" data-testid="rc-option-repeat"
         className={`btn rc-repeat${lever === "repeat" ? " rc-option--on" : ""}`}
         onClick={() => onLever("repeat")}>
-        Same as last time · <span className="mono">{summaryLine(rx.options.repeat)}</span>
+        {rx.has_history ? "Same as last time" : "Start here"} · <span className="mono">{summaryLine(rx.options.repeat, unitOf(rx))}</span>
       </button>
       <p className="desc dim" data-testid="rc-why">{rx.why}</p>
       {rx.extrapolated_note && (
@@ -218,14 +257,14 @@ function ReadyScreen({ rx, lever, restMode, onRounds, onLever, onRestMode, onSta
 
       <button type="button" className="btn rc-restmode" data-testid="rc-restmode"
         onClick={() => onRestMode(restMode === "easy" ? "stopped" : "easy")}>
-        Rest minute: {restMode === "easy" ? `easy at ${rx.rest.rate}` : "stopped"}
+        Rest minute: {restMode === "easy" ? (unit === "spm" ? `easy at ${rx.rest.rate}` : "easy") : "stopped"}
       </button>
 
       <ol className="rc-plan">
         {chosen.rounds.map((r, i) => (
           <li key={r.round}>
             <span className="mono">R{r.round}{rx.extrapolated?.includes(r.round) ? " · new" : ""}</span>
-            <span>{VERB[rx.kind].act} {clock(r.work_sec)} @ {r.spm}{unitOf(rx) === "bpm" ? " bpm" : ""}</span>
+            <span>{VERB[rx.kind].act} {clock(r.work_sec)} @ {valueText(r.spm, unit)}{unit === "pace" ? ` · ${mph(r.spm)} mph` : ""}</span>
             {(rx.stations[i] ?? []).length > 0 && (
               <span className="dim">{(rx.stations[i] ?? []).map((s) => s.name).join(" · ")}</span>
             )}
@@ -233,24 +272,32 @@ function ReadyScreen({ rx, lever, restMode, onRounds, onLever, onRestMode, onSta
         ))}
       </ol>
       <p className="desc">
-        {unitOf(rx) === "bpm"
-          ? `Start a ${rx.kind === "ride" ? "Cycling" : "Running"} workout on your watch — the target is your heart rate — then Start.`
+        {unit !== "spm"
+          ? `Start a ${rx.kind === "ride" ? "Cycling" : "Running"} workout on your watch${
+              unit === "bpm" ? " (the target is your heart rate)"
+              : unit === "watts" ? " and open the bike's app for watts. No watts today? Pick Heart rate above" : ""}, then Start.`
           : "Reset the rower's monitor and start a Rowing workout on your watch, then Start."}
-        {rx.kind === "ladder"
-          ? " One record card at the end, prefilled — tap Save if you held every rate."
+        {!rx.stations.some((s) => s.length > 0)
+          ? " One record card at the end, prefilled — tap Save if you held every round."
           : " One record card per round, prefilled — tap Save if nothing changed."}
       </p>
       <button type="button" className="btn btn--primary btn--block rc-start" data-testid="rc-start"
-        onClick={onStart}>Start</button>
+        disabled={pending} onClick={onStart}>Start</button>
     </div>
   );
 }
 
 // ---------------------------------------------------------------------------
 
+/** The same colours as the lifts: green works, brown changes over or rests. */
+const TINT: Record<RcItem["kind"], string> = {
+  row: "tint--work", station: "tint--work", rest: "tint--rest", move: "tint--rest", get_set: "tint--rest",
+  cooldown: "tint--cooldown", record: "",
+};
+
 type LogStatus = "idle" | "ok" | "queued" | "error";
 
-function RunScreen({ rx, lever, restMode, owner, onDone, done, onExit }: {
+export function RunScreen({ rx, lever, restMode, owner, onDone, done, onExit }: {
   rx: RcPrescription; lever: Lever; restMode: RestMode; owner: LogOwner;
   onDone: () => void; done: boolean; onExit?: () => void;
 }) {
@@ -269,7 +316,22 @@ function RunScreen({ rx, lever, restMode, owner, onDone, done, onExit }: {
   /** Ladder: the monitor's total from the final card, for the summary row. */
   const totalMetersRef = useRef<number | null>(null);
   const [ladderSaved, setLadderSaved] = useState<number | null>(null);
-  const audio = useSyncExternalStore(subscribeAudio, audioStatus, audioStatus);
+  const stacked = useStacked();
+  const [listOpen, setListOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
+
+  // BOTH-SIDES: exact, not the rounded clock, so the swap starts on time.
+  const at = items[state.index];
+  const side = sideNow(at.side_sec, at.sec ?? 0, (at.sec ?? 0) - state.stageMs / 1000);
+  const sidePhase = side?.phase ?? null;
+  const sideRef = useRef<{ index: number; phase: SidePhase | null }>({ index: -1, phase: null });
+  useEffect(() => {
+    const was = sideRef.current;
+    sideRef.current = { index: state.index, phase: sidePhase };
+    if (was.index !== state.index || was.phase === sidePhase) return;
+    if (sidePhase === "swap") { beepEndOfWork(); speak("Switch sides."); }
+    else if (sidePhase === "second") beepEndOfRest();
+  }, [state.index, sidePhase]);
 
   const commit = useCallback((s: RcState) => { stateRef.current = s; setState(s); }, []);
 
@@ -429,78 +491,102 @@ function RunScreen({ rx, lever, restMode, owner, onDone, done, onExit }: {
   const roundLabel = item.round != null ? `Round ${item.round}/${target.length}`
     : item.kind === "record" ? "Record" : "Cool-down";
 
+  const recording = item.kind === "record";
+  const rows: ListRow[] = items.map((it, i) => ({
+    label: it.name,
+    dur: it.sec != null ? clock(it.sec) : null,
+    kind: it.kind === "rest" || it.kind === "move" || it.kind === "get_set" ? "rest"
+      : it.kind === "cooldown" ? "cooldown" : "exercise",
+    section: i === 0 || it.round !== items[i - 1].round
+      ? { title: it.round != null ? `Round ${it.round}` : "Finish", kind: it.round != null ? "circuit" : "cooldown" }
+      : null,
+  }));
+  const pause = () => {
+    commit(togglePause(items, stateRef.current));
+    lastRef.current = performance.now();
+    if (stateRef.current.paused) stopSpeech();
+  };
+  const go = (r: { state: RcState; events: RcEvent[] }) => { commit(r.state); handle(r.events); };
+  // The rower and ladders end on their one record card. The circuit records each
+  // round as it goes, so ending it only needs the summary.
+  const hasFinal = items.some((i) => i.kind === "record" && i.round == null);
+  const end = () => {
+    if (hasFinal) return go(jumpToFinal(items, stateRef.current, Date.now()));
+    if (!stateRef.current.paused) pause();
+    setAsking(true);
+  };
+  const fig = recording ? null : figureFor(items, state.index, MACHINE_FIGURE[rx.kind]);
+
   return (
-    <div className={`screen rc-run rc-run--${item.kind}${state.paused ? " rc-run--paused" : ""}`}
-      data-testid="rc-run" data-kind={item.kind} data-index={state.index}
-      onClick={(e) => {
-        if (item.kind === "record") return;
-        if ((e.target as HTMLElement).closest("[data-no-tap]")) return;
-        commit(togglePause(items, stateRef.current));
-        lastRef.current = performance.now();
-        if (!stateRef.current.paused) stopSpeech();
-      }}>
-      <div className="rc-head">
-        <span data-testid="rc-round">{roundLabel}</span>
-        <span className="mono dim">{clock(Math.floor(state.elapsedMs / 1000))}</span>
-        {audio !== "unsupported" && (
-          <button type="button" className="badge badge--button" data-no-tap
-            onClick={() => { toggleMuted(); if (isMuted()) stopSpeech(); }}
-            aria-label={isMuted() ? "Muted — tap for sound" : "Sound on — tap to mute"}>
-            {isMuted() ? "🔇" : "🔊"}
-          </button>
-        )}
-      </div>
-
-      {item.kind === "record" && item.round == null ? (
-        <FinalCard
-          rx={rx} target={target} rounds={rowedRounds(items, state)}
-          suggested={Object.fromEntries(rowedRounds(items, state).map((r) => [r, suggestDnf(items, state, r)]))}
-          elapsedSec={Math.floor(state.stageMs / 1000)}
-          onSave={(spms, total, dnfs) => void onSaveFinal(spms, total, dnfs)}
-        />
-      ) : item.kind === "record" && item.round != null ? (
-        <RecordCard
-          key={item.round}
-          rx={rx} round={item.round} target={target[item.round - 1]}
-          stations={rx.stations[item.round - 1] ?? []}
-          suggested={suggestDnf(items, state, item.round)}
-          entries={entries} elapsedSec={Math.floor(state.stageMs / 1000)}
-          onSave={(e) => void onSave(e)}
-        />
-      ) : (
-        <div className="rc-body">
-          {(() => {
-            const fig = figureFor(items, state.index, MACHINE_FIGURE[rx.kind]);
-            return fig ? <MoveFigure name={fig} className="rc-figure" /> : null;
-          })()}
-          <div className="rc-name" data-testid="rc-name">{item.name}</div>
-          {item.spm != null && (
-            <div className="rc-spm mono" data-testid="rc-spm">
-              {item.spm}<span className="rc-spm-unit">{unitOf(rx)}</span>
+    <SessionShell
+      className={TINT[item.kind]}
+      label={roundLabel}
+      labelTestId="rc-round"
+      clock={`Total ${clock(Math.floor(state.elapsedMs / 1000))}`}
+      stacked={stacked}
+      paused={state.paused}
+      progress={side ? 1 - side.left / side.len : item.sec ? state.stageMs / (item.sec * 1000) : null}
+      list={<SessionList rows={rows} index={state.index} collapsed={stacked && !listOpen}
+                         onToggleCollapsed={stacked ? () => setListOpen((o) => !o) : undefined} />}
+      stageClass="stage"
+      stage={{
+        "data-testid": "rc-run", "data-kind": item.kind, "data-index": state.index,
+        onClick: () => { if (!recording && !asking) pause(); },
+        children: item.kind === "record" && item.round == null ? (
+          <FinalCard
+            rx={rx} target={target} rounds={rowedRounds(items, state)}
+            suggested={Object.fromEntries(rowedRounds(items, state).map((r) => [r, suggestDnf(items, state, r)]))}
+            elapsedSec={Math.floor(state.stageMs / 1000)}
+            onSave={(spms, total, dnfs) => void onSaveFinal(spms, total, dnfs)}
+          />
+        ) : item.kind === "record" && item.round != null ? (
+          <RecordCard
+            key={item.round}
+            rx={rx} round={item.round} target={target[item.round - 1]}
+            stations={rx.stations[item.round - 1] ?? []}
+            suggested={suggestDnf(items, state, item.round)}
+            entries={entries} elapsedSec={Math.floor(state.stageMs / 1000)}
+            onSave={(e) => void onSave(e)}
+          />
+        ) : (
+          <>
+            <div className="glance-strength stage-in" key={state.index}>
+              <div className="glance-name" data-testid="rc-name">{item.name}</div>
+              {item.cue && <div className="glance-desc">{item.cue}</div>}
+              {fig && <Figure name={fig} mirrored={sidePhase === "second"} />}
+              <StageCards cards={[
+                ...(item.spm != null
+                  ? [{ label: CARD_LABEL[unitOf(rx)], value: valueNum(item.spm, unitOf(rx)),
+                       unit: UNIT_LABEL[unitOf(rx)], testId: "rc-spm", accent: true }] : []),
+                ...(item.spm != null && unitOf(rx) === "pace"
+                  ? [{ label: "Belt", value: mph(item.spm), unit: "mph", testId: "rc-mph" }] : []),
+                { label: side ? SIDE_LABEL[side.phase] : "Time left",
+                  value: side ? clock(Math.ceil(side.left)) : left != null ? clock(left) : "–", testId: "rc-clock" },
+              ]} />
+              <div className="stage-next" data-testid="rc-next">{next ? `Next: ${next.name}` : "Last one"}</div>
             </div>
-          )}
-          <div className="rc-clock mono" data-testid="rc-clock">{left != null ? clock(left) : ""}</div>
-          {item.cue && <div className="rc-cue">{item.cue}</div>}
-          <button type="button" className="btn rc-skip" data-no-tap data-testid="rc-skip"
-            onClick={() => {
-              const { state: s2, events } = skip(items, stateRef.current, Date.now());
-              commit(s2); handle(events);
-            }}>Skip ›</button>
-          {rx.kind === "ladder" && (
-            <button type="button" className="btn rc-skip rc-end" data-no-tap data-testid="rc-end-early"
-              onClick={() => {
-                const { state: s2, events } = jumpToFinal(items, stateRef.current, Date.now());
-                commit(s2); handle(events);
-              }}>End early — record</button>
-          )}
-        </div>
-      )}
-
-      <div className="rc-next" data-testid="rc-next">
-        {next ? `Next: ${next.name}` : "Last one"}
-      </div>
-      {state.paused && <div className="flow-paused" data-testid="rc-paused">Paused — tap to resume</div>}
-    </div>
+            {side?.phase === "swap" && <SwitchSides name={item.name} left={side.left} />}
+            {asking
+              ? <EndAsk onKeep={() => { setAsking(false); if (stateRef.current.paused) pause(); }}
+                        onEnd={() => {
+                          stopSpeech();
+                          void releaseWakeLock();
+                          void logSummary(false);   // before done: it did not run to the end
+                          onDone();
+                        }} />
+              : state.paused && (
+                <div className="stage-over stage-over--paused" data-testid="rc-paused">Paused — tap to resume</div>
+              )}
+          </>
+        ),
+      }}
+      controls={<SessionControls
+        onPrev={() => go(back(items, stateRef.current, Date.now()))}
+        prevDisabled={asking || backTo(items, state) == null}
+        paused={state.paused} onPause={pause} pauseDisabled={recording || asking}
+        onSkip={() => go(skip(items, stateRef.current, Date.now()))} skipDisabled={recording || asking}
+        onEnd={end} endLabel={hasFinal ? "End + record" : "End"} />}
+    />
   );
 }
 
@@ -583,6 +669,8 @@ function FinalCard({ rx, target, rounds, elapsedSec, onSave, suggested }: {
     return o;
   });
   const [metersTotal, setMetersTotal] = useState<number | null>(null);
+  const [miles, setMiles] = useState<number | null>(null);
+  const unit = unitOf(rx), held = HELD[unit], onRower = rx.kind === "ladder" || rx.kind === "sprints";
   return (
     <div className="rc-record" data-testid="rc-final" data-no-tap>
       <div className="rc-record-head">
@@ -593,21 +681,26 @@ function FinalCard({ rx, target, rounds, elapsedSec, onSave, suggested }: {
       <div className="rc-record-grid">
         {rounds.map((r) => (
           <div key={r} className="rc-final-round">
-            <Stepper label={`Round ${r}`} unit={unitOf(rx)} value={spms[r]} step={1}
-              min={unitOf(rx) === "bpm" ? 60 : 10} max={unitOf(rx) === "bpm" ? 220 : 60}
+            <Stepper label={`Round ${r}`} unit={UNIT_LABEL[unit]} value={spms[r]} step={held.step}
+              min={held.min} max={held.max} format={unit === "pace" ? (v) => valueNum(v, unit) : undefined}
               onChange={(v) => { if (v != null) setSpms((cur) => ({ ...cur, [r]: v })); }}
-              sub={spms[r] !== target[r - 1].spm ? `target ${target[r - 1].spm}` : undefined} />
+              sub={spms[r] !== target[r - 1].spm ? `target ${valueNum(target[r - 1].spm, unit)}` : undefined} />
             <DnfToggle dnf={dnfs[r]?.dnf ?? false} heldSec={dnfs[r]?.heldSec ?? null}
               targetSec={target[r - 1].work_sec} testId={`rc-dnf-${r}`}
               onChange={(v) => setDnfs((cur) => ({ ...cur, [r]: { ...(cur[r] ?? { heldSec: null }), dnf: v } }))}
               onHeld={(v) => setDnfs((cur) => ({ ...cur, [r]: { ...(cur[r] ?? { dnf: true }), heldSec: v } }))} />
           </div>
         ))}
-        <Stepper label="Monitor total" unit="m" value={metersTotal} step={10} min={0} max={99999}
-          blankStart={0} onChange={setMetersTotal} sub="optional — tap to type" />
+        {onRower ? (
+          <Stepper label="Monitor total" unit="m" value={metersTotal} step={10} min={0} max={99999}
+            blankStart={0} onChange={setMetersTotal} sub="optional — tap to type" />
+        ) : (
+          <Stepper label="Distance" unit="mi" value={miles} step={0.1} min={0} max={60} allowDecimal
+            blankStart={0} onChange={setMiles} sub="optional — tap to type" />
+        )}
       </div>
       <button type="button" className="btn btn--primary btn--block rc-save" data-testid="rc-save-final"
-        onClick={() => onSave(spms, metersTotal, dnfs)}>
+        onClick={() => onSave(spms, onRower ? metersTotal : miles != null ? Math.round(miles * METERS_PER_MILE) : null, dnfs)}>
         Save
       </button>
     </div>
@@ -634,7 +727,7 @@ function DnfToggle({ dnf, onChange, heldSec, onHeld, targetSec, testId = "rc-dnf
       {dnf && (
         <Stepper label="Held for" unit="s" value={heldSec} step={5} min={0} max={targetSec}
           blankStart={Math.min(60, targetSec)} onChange={onHeld}
-          sub="optional — next time repeats this target" />
+          sub="optional" />
       )}
     </div>
   );

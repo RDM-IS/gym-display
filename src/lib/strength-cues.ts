@@ -19,6 +19,7 @@ export const REPS_LEFT_BY_CAP: Record<string, string> = {
   "7": "~3 reps left",
   "7.5": "~2–3 reps left",
   "8": "~2 reps left",
+  "9": "~1 rep left",
 };
 
 /** The third line of the target block. Null for a cap with no entry — better

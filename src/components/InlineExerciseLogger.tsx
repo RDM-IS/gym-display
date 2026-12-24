@@ -1,6 +1,8 @@
+import { heldSec } from "../lib/sides";
 import { useReducer, useState } from "react";
 import Stepper from "./Stepper";
 import RpeChips from "./RpeChips";
+import EffortChips from "./EffortChips";
 import FlagChips from "./FlagChips";
 import NumericKeypad from "./NumericKeypad";
 import { submitLog } from "../lib/log-queue";
@@ -121,7 +123,8 @@ export default function InlineExerciseLogger({
   const [state, dispatch] = useReducer(reducer, {
     weight: prefill.weight,
     reps: prefill.reps,
-    rpe: prefill.rpe,
+    // Asked fresh each set: the next weight is worked out from this answer.
+    rpe: useReps ? null : prefill.rpe,
     setup: prefill.setup ?? {},
     flags: [],
     pain: [],
@@ -169,6 +172,7 @@ export default function InlineExerciseLogger({
       reps_done: setRow.reps_done,
       rpe_actual: setRow.rpe_actual,
       setup: showSetting ? state.setup : null,
+      pain: state.pain.length > 0,
     });
   }
 
@@ -242,7 +246,7 @@ export default function InlineExerciseLogger({
           value={state.reps}
           step={useReps ? 1 : 5}
           min={0}
-          blankStart={prefill.reps ?? (useReps ? exercise.target_reps ?? 0 : exercise.duration_sec ?? 0)}
+          blankStart={prefill.reps ?? (useReps ? exercise.target_reps ?? 0 : heldSec(exercise) ?? 0)}
           hint={useReps ? lastHint?.reps_done ?? null : null}
           disabled={isDone || skipped}
           onChange={(v) => dispatch({ type: "set_reps", v })}
@@ -304,11 +308,11 @@ export default function InlineExerciseLogger({
         )}
       </div>
 
-      <RpeChips
-        value={state.rpe}
-        disabled={isDone || skipped}
-        onChange={(v) => dispatch({ type: "set_rpe", v })}
-      />
+      {useReps ? (
+        <EffortChips value={state.rpe} disabled={isDone || skipped} onChange={(v) => dispatch({ type: "set_rpe", v })} />
+      ) : (
+        <RpeChips value={state.rpe} disabled={isDone || skipped} onChange={(v) => dispatch({ type: "set_rpe", v })} />
+      )}
 
       <FlagChips
         value={state.flags}
@@ -353,7 +357,7 @@ function logButtonLabel(state: State, set_num: number, useReps: boolean, isBw: b
   const parts: string[] = [];
   if (!isBw && useReps && state.weight != null) parts.push(`${prettyN(state.weight)}lb`);
   if (state.reps != null) parts.push(useReps ? `× ${state.reps}` : `${state.reps}s`);
-  if (state.rpe != null) parts.push(`@RPE ${prettyN(state.rpe)}`);
+  if (state.rpe != null) parts.push(useReps ? `· ${state.rpe <= 6 ? "4+" : prettyN(10 - state.rpe)} left` : `@RPE ${prettyN(state.rpe)}`);
   return parts.length > 0 ? `Log set ${set_num}: ${parts.join(" ")}` : `Log set ${set_num}`;
 }
 

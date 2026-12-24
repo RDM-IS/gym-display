@@ -6,9 +6,14 @@ import {
   promptTarget,
   repsLeftHint,
 } from "../lib/strength-cues";
-import { speak } from "../lib/audio";
+import { speak, stopSpeech } from "../lib/audio";
 import StrengthTiles from "../components/StrengthTiles";
+import { submitLog } from "../lib/log-queue";
 import MusicPlayer from "../components/MusicPlayer";
+import Figure from "../components/Figure";
+import SwitchSides from "../components/SwitchSides";
+import { heldSec, SIDE_LABEL, sideNow, type SidePhase } from "../lib/sides";
+import { SessionShell, StageCards, useStacked } from "../components/SessionShell";
 import UpNextTiles from "../components/UpNextTiles";
 import { setupReminder } from "../lib/set-notes";
 import { storedRate } from "../lib/voice";
@@ -31,7 +36,9 @@ import {
   type Step,
 } from "../lib/timer";
 import { flattenBlocksToSteps, nextExerciseFor } from "../lib/steps";
-import { resumeCursor, setForVisit, visitIndexAt } from "../lib/resume";
+import { resumeCursor, setForVisit, upcomingVisit, visitIndexAt } from "../lib/resume";
+import { isRecord, targetFor, type Target } from "../lib/target";
+import { afterSet, coachLine, spokenTarget } from "../lib/coach";
 import {
   beepCountdown,
   beepEndOfRest,
@@ -54,16 +61,13 @@ import {
   type ServerLoggedCount,
   type SetEntry,
 } from "../lib/log-state";
-import { useMediaQuery } from "../lib/use-media";
 import { useSwipe } from "../lib/use-swipe";
 import type { LastLoggedEntry, Plan, PlannedExercise, SessionDayRow } from "../lib/types";
 import JourneyMap from "../components/JourneyMap";
 import InlineExerciseLogger from "../components/InlineExerciseLogger";
-import PoseFigure from "../assets/poses";
 import { exerciseTags } from "../lib/adjustment";
-import SoundBadge from "../components/SoundBadge";
-import SyncBadge from "../components/SyncBadge";
 import LogPanel from "./LogPanel";
+import { GENTLE, gentleSummary, movesDone, movesNeeded, newGentleSession } from "../lib/gentle";
 
 const TINT_CLASS: Record<Step["kind"], string> = {
   warmup: "tint--warmup",
@@ -154,7 +158,7 @@ function WorkoutRun({
   const [skippedSets, setSkippedSets] = useState<ReadonlySet<string>>(new Set());
   const [earlyAsk, setEarlyAsk] = useState<string | null>(null);
   const [wakeHint, setWakeHint] = useState(false);
-  const stacked = useMediaQuery("(orientation: portrait), (max-width: 700px)");
+  const stacked = useStacked();
 
   const lastIndexRef = useRef(0);
   const lastBeepSecRef = useRef<number | null>(null);
@@ -166,6 +170,7 @@ function WorkoutRun({
   // Audio was unlocked by the Start tap in App.
   useEffect(() => {
     dispatch({ type: "START", now_ms: performance.now() });
+    newGentleSession();
     void acquireWakeLock().then((ok) => setWakeHint(takeWakeHint(ok)));
     function onVis() {
       if (document.visibilityState === "visible") void acquireWakeLock();
@@ -181,6 +186,10 @@ function WorkoutRun({
   // its first unlogged set — but only if Ryan hasn't already moved off the
   // first step himself. Once only.
   const resumedRef = useRef(false);
+  /** The next step change is not a finished move, so mobility and core must not
+   * log it. Set only when the step really will change: otherwise it stays set
+   * and swallows the next move he does finish. */
+  const unlogged = useRef(false);
   useEffect(() => {
     if (resumedRef.current || !hydrated || state.status === "idle") return;
     resumedRef.current = true;
@@ -190,6 +199,7 @@ function WorkoutRun({
       (n) => loggedCountFor(n, sessionSets, serverLoggedCount));
     if (!to || (to.stepIndex === 0 && to.currentRound === 1)) return;
     suppressIndexAudioRef.current = true;
+    unlogged.current = true;
     dispatch({ type: "JUMP", cursor: to, now_ms: performance.now() });
   }, [hydrated, state.status, state.cursor, state.steps, plan, sessionSets, serverLoggedCount]);
 
@@ -215,6 +225,10 @@ function WorkoutRun({
   );
   const upNext = selectNextStep(state);
   const remaining = selectRemainingSec(state, now);
+  /** BOTH-SIDES: which side he is on. The clock shown, the 3-2-1 and the bar
+   * all follow the side, not the whole step. */
+  const side = sideNow(current?.side_sec, current?.duration_sec ?? 0, remaining);
+  const shownLeft = side ? side.left : remaining;
   const elapsed = selectElapsedSec(state, now);
   const stepElapsed = selectStepElapsedSec(state, now);
   const holding = selectIsHolding(state, now);
@@ -225,9 +239,15 @@ function WorkoutRun({
   /** A set in a minimum-rest session, reps or timed. */
   const strengthSetOrTimed = current?.kind === "exercise"
     && plan.blocks?.type === "circuit" && !!plan.blocks.min_rest;
+  /** Mobility and core: they log themselves, and have no machine to be busy. */
+  const gentle = GENTLE.has(plan.session_type);
   const canDeferCurrent = selectCanDeferCurrent(state);
   const canDeferNext = selectCanDeferNext(state);
-  const stepKey = `${state.cursor.stepIndex}:${state.cursor.currentRound}:${state.step_started_at_ms}`;
+  // When the step began, counted from the start of the workout: a pause moves
+  // both, so coming back is the same step. Keyed on the clock itself, every
+  // return rebuilt the card he was typing a set into and sounded the rest again.
+  const stepKey = `${state.cursor.stepIndex}:${state.cursor.currentRound}:${
+    Math.round((state.step_started_at_ms ?? 0) - (state.workout_started_at_ms ?? 0))}`;
 
   // FULLBODY-ABC: a minimum rest with another set after it. `locked` = the
   // minimum hasn't passed, so nothing but "Start early" moves on.
@@ -258,13 +278,40 @@ function WorkoutRun({
   // An unlogged rest still holds. Paused stays paused.
   useEffect(() => {
     if (!holding || state.status !== "running") return;
-    if (!restAutoContinues(current, visit, sessionSets, serverLoggedCount)) {
+    if (!gentle && !restAutoContinues(current, visit, sessionSets, serverLoggedCount)) {
       return;
     }
     suppressIndexAudioRef.current = true;
     dispatch({ type: "NEXT_STEP", now_ms: performance.now() });
-  }, [holding, state.status, current, visit, sessionSets,
+  }, [gentle, holding, state.status, current, visit, sessionSets,
       serverLoggedCount]);
+
+  // TODAYS-TARGET: one weight and rep count for a set of a Full Body lift,
+  // the same on screen, in the voice and on the card he logs it with.
+  const targetOf = (ex: PlannedExercise | null | undefined, setNum: number): Target | null => {
+    if (!ex) return null;
+    const total = totalSetsFor(plan, ex.name);
+    return targetFor({ plan, ex, setNum: Math.min(setNum, total), total, date: todayISO, days: priorDays,
+      last: lastLogged[ex.name] ?? null,
+      today: (sessionSets[ex.name] ?? []).filter((s) => s.set_num < setNum) });
+  };
+  const upcoming = (name: string) => upcomingVisit(state.steps, state.cursor, name);
+
+  // The first lift has no rest before it, so its target is said as the last
+  // warm-up stage starts, while there is still time to load the bar.
+  const firstLift = current?.kind === "warmup" && state.steps[state.cursor.stepIndex + 1]?.kind === "exercise"
+    ? state.steps[state.cursor.stepIndex + 1].exerciseRef ?? null : null;
+  const firstLiftSaid = useRef(false);
+  useEffect(() => {
+    if (!firstLift || firstLiftSaid.current || !hydrated) return;
+    const t = targetOf(firstLift, 1);
+    if (!t) return;
+    firstLiftSaid.current = true;
+    const text = spokenTarget(firstLift.name, t, `${todayISO}${firstLift.name}`,
+      (s) => fitsInRest(s, current?.duration_sec ?? 0, storedRate()));
+    if (text) speak(text);
+  // Once, when the stage starts; later renders carry nothing new to say.
+  }, [firstLift, hydrated]);
 
   // GD-STRENGTH-CUES: one spoken prompt per exercise per ROUND (GD-ROUND-CUES,
   // 2026-09-23), at the START of the rest period that precedes it. Not between
@@ -275,6 +322,13 @@ function WorkoutRun({
                                 spokenForRef.current, state.cursor.currentRound);
     if (!target) return;
     const { exercise: ex, restSec, key } = target;
+    const t = targetOf(ex, upcoming(ex.name));
+    if (t) {
+      spokenForRef.current.add(key);
+      const said = spokenTarget(ex.name, t, `${todayISO}${ex.name}`, (s) => fitsInRest(s, restSec, storedRate()));
+      if (said) speak(said);
+      return;
+    }
     const average = lastSessionAverage(priorDays, ex.name, todayISO);
     const text = exercisePrompt({
       name: ex.name,
@@ -298,12 +352,25 @@ function WorkoutRun({
   // 3-2-1 countdown on timed steps and rests (not on open-ended strength sets).
   useEffect(() => {
     if (state.status !== "running" || strengthSet) return;
-    const sec = Math.ceil(remaining);
+    const sec = Math.ceil(shownLeft);
     if (sec >= 1 && sec <= 3 && lastBeepSecRef.current !== sec) {
       lastBeepSecRef.current = sec;
       beepCountdown();
     }
-  }, [remaining, state.status, strengthSet]);
+  }, [shownLeft, state.status, strengthSet]);
+
+  // BOTH-SIDES: said and sounded when he should move, and again when he should
+  // be set. Entering the step itself is cued like any other.
+  const sidePhase = side?.phase ?? null;
+  const sideRef = useRef<{ key: string; phase: SidePhase | null }>({ key: "", phase: null });
+  useEffect(() => {
+    const was = sideRef.current;
+    sideRef.current = { key: stepKey, phase: sidePhase };
+    if (was.key !== stepKey || was.phase === sidePhase || state.status !== "running") return;
+    lastBeepSecRef.current = null;
+    if (sidePhase === "swap") { beepEndOfWork(); haptic(80); speak("Switch sides."); }
+    else if (sidePhase === "second") { beepEndOfRest(); haptic(80); }
+  }, [stepKey, sidePhase, state.status]);
 
   // A logging rest that has run out: cue once, then wait for the user.
   useEffect(() => {
@@ -321,17 +388,84 @@ function WorkoutRun({
     }
   }, [state.status, elapsed, onDone]);
 
+  // Mobility and core log themselves: doing the move is the whole record. Asking
+  // for reps and an effort score after every stretch was most of the session.
+  // Leaving a move forward, by "Set done" or by its timer, logs it as planned;
+  // Skip, Prev, Restart and End do not.
+  const leaving = useRef<{ key: string; ex: PlannedExercise | null }>({ key: "", ex: null });
+  const doneKey = `${state.cursor.stepIndex}:${state.cursor.currentRound}:${state.status === "done"}`;
+  const gentleEx = gentle && current?.kind === "exercise" ? current.exerciseRef ?? null : null;
+  useEffect(() => {
+    const was = leaving.current;
+    if (was.key === doneKey) return;
+    leaving.current = { key: doneKey, ex: state.status === "done" ? null : gentleEx };
+    const skip = unlogged.current;
+    unlogged.current = false;
+    if (!was.ex || skip) return;
+    const ex = was.ex;
+    const setNum = loggedCountFor(ex.name, sessionSets, serverLoggedCount) + 1;
+    if (setNum > totalSetsFor(plan, ex.name)) return;
+    const reps = ex.format === "reps" ? ex.target_reps ?? null : null;
+    onLoggedSet(ex.name, { set_num: setNum, weight_lbs: null, reps_done: reps, rpe_actual: null, setup: null });
+    void submitLog({ plan_id: plan.plan_id, exercise: ex.name, log_type: "strength_set", sets: [{
+      set_num: setNum, reps_done: reps, weight_lbs: null, rpe_actual: null, is_skipped: false, notes: null,
+      duration_sec: ex.format === "reps" ? null : heldSec(ex) }] });
+  }, [doneKey, gentleEx, plan, sessionSets, serverLoggedCount, onLoggedSet, state.status]);
+
+  // Leaving the app pauses, and coming back carries on, the same as yoga. A
+  // pause he chose himself stays. Mobility and core past half also record
+  // themselves on the way out, in case he doesn't come back.
+  const atAway = useRef<{ status: string; summary: () => void }>({ status: "", summary: () => {} });
+  const awaySent = useRef(false);
+  atAway.current = { status: state.status, summary: () => {
+    if (!gentle || awaySent.current) return;
+    const m = movesDone(plan, sessionSets, serverLoggedCount);
+    if (m.done === 0 || m.done < movesNeeded(m.total)) return;
+    awaySent.current = true;
+    void submitLog(gentleSummary(plan, m, elapsed), { keepalive: true });
+  } };
+  useEffect(() => {
+    let byItself = false;
+    function away() {
+      if (atAway.current.status === "running" && !byItself) {
+        byItself = true;
+        dispatch({ type: "PAUSE", now_ms: performance.now() });
+        stopSpeech();
+      }
+      if (atAway.current.status !== "done") atAway.current.summary();
+    }
+    function onVis() {
+      if (document.visibilityState === "hidden") { away(); return; }
+      if (!byItself) return;
+      byItself = false;
+      const t = performance.now();
+      setNow(t);
+      dispatch({ type: "RESUME", now_ms: t });
+    }
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", away);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pagehide", away);
+    };
+  }, []);
+
   // ── Actions ────────────────────────────────────────────────────────────
   function togglePause() {
     haptic();
-    if (state.status === "running") dispatch({ type: "PAUSE", now_ms: performance.now() });
-    else if (state.status === "paused") dispatch({ type: "RESUME", now_ms: performance.now() });
+    const t = performance.now();
+    // The clock stood still while paused. Move it with the resume, or one frame
+    // shows the step as it was that long ago: the other side, and its cue again.
+    setNow(t);
+    if (state.status === "running") dispatch({ type: "PAUSE", now_ms: t });
+    else if (state.status === "paused") dispatch({ type: "RESUME", now_ms: t });
   }
   function restartStep() {
     dispatch({ type: "RESTART_STEP", now_ms: performance.now() });
   }
   function prevStep() {
     haptic();
+    unlogged.current = !isFirstStepCursor(state);
     suppressIndexAudioRef.current = true;
     dispatch({ type: "PREV_STEP", now_ms: performance.now() });
   }
@@ -343,6 +477,10 @@ function WorkoutRun({
   /** Skip ▶ on a set: in a minimum-rest session the pair no longer rests this
    * muscle for him, so the rest that follows is the longer one. */
   function skipSet() {
+    if (gentle && visitName) {
+      setSkippedSets((s) => new Set(s).add(`${visit}:${visitName}`));
+      unlogged.current = true;
+    }
     if (!strengthSetOrTimed || !visitName) { nextStep(); return; }
     setSkippedSets((s) => new Set(s).add(`${visit}:${visitName}`));
     haptic();
@@ -364,17 +502,19 @@ function WorkoutRun({
     dispatch({ type: "DEFER_NEXT" });
   }
   function restartWorkout() {
+    unlogged.current = !isFirstStepCursor(state);
     suppressIndexAudioRef.current = true;
     dispatch({ type: "RESTART_WORKOUT", now_ms: performance.now() });
   }
   function endWorkout() {
+    unlogged.current = true;
     suppressIndexAudioRef.current = true;
     dispatch({ type: "END_WORKOUT" });
   }
 
   const swipe = useSwipe((dir) => {
     if (dir !== "left") prevStep();
-    else if (!locked) nextStep();
+    else if (!locked) (gentle ? skipSet : nextStep)();
   });
 
   const planExerciseNames = useMemo(() => collectExerciseNames(plan), [plan]);
@@ -387,7 +527,7 @@ function WorkoutRun({
   // logging it doesn't immediately offer the next set in the same rest.
   const restEntryRef = useRef<{ key: string; setNum: number } | null>(null);
   const restExercise =
-    current?.kind === "rest" &&
+    !gentle && current?.kind === "rest" &&
     current.precedingExerciseRef &&
     planExerciseNames.includes(current.precedingExerciseRef.name)
       ? current.precedingExerciseRef
@@ -402,52 +542,58 @@ function WorkoutRun({
 
   if (!current) return null;
 
+  const upNextEx = current.kind === "rest" ? nextExerciseFor(state.steps, state.cursor.stepIndex, state.cursor.currentRound) : null;
+  const upNextTarget = upNextEx ? targetOf(upNextEx, upcoming(upNextEx.name)) : null;
   const flashCountdown =
-    state.status === "running" && !strengthSet && Math.ceil(remaining) <= 3 && remaining > 0;
+    state.status === "running" && !strengthSet && Math.ceil(shownLeft) <= 3 && shownLeft > 0;
   const density = restExercise ? "log" : "glance";
 
+  const exerciseSteps = state.steps.filter((s) => s.kind === "exercise");
   const inCircuit = !!current.circuitId && !!current.totalRounds && current.totalRounds > 1;
   const roundLabel = inCircuit
     ? `Round ${state.cursor.currentRound} of ${current.totalRounds}`
-    : current.kind.toUpperCase();
+    : current.kind === "exercise" && exerciseSteps.length > 1
+      ? `${exerciseSteps.indexOf(current) + 1} of ${exerciseSteps.length}`
+      : current.kind;
 
-  // GD-DISTANCE: during an active set the journey map steps aside (landscape
-  // only — see workout.css) and the pane takes the full width, so the tiles,
-  // sized from the pane width, grow. It comes back for rest, warmup and
-  // cooldown. "Active set" is exactly an exercise step in glance density —
-  // the logging rest is its own density.
+  // ONE-SESSION-LAYOUT: the list stays put during a set. GD-DISTANCE used to
+  // hide it to make the numbers bigger; Ryan asked for the list everywhere.
   const activeSet = density === "glance" && current.kind === "exercise";
 
-  const containerClass =
-    `workout ${flashCountdown ? "tint--countdown" : TINT_CLASS[current.kind]}` +
-    (isPaused ? " workout--paused" : "") +
-    (stacked ? " workout--stacked" : "") +
-    (activeSet ? " workout--set" : "");
+  // How much of this step is gone. An open-ended set and a finished minimum rest
+  // have no end to fill towards.
+  const endless = density === "glance" ? current.kind === "exercise" && !!current.holdAtEnd : holding;
+  const progress = endless || current.duration_sec <= 0 ? null
+    : side ? 1 - side.left / side.len : 1 - remaining / current.duration_sec;
 
   return (
-    <div className={containerClass}>
-      <header className="workout-bar">
-        <span className="workout-bar-label">{roundLabel}</span>
-        <span className="mono">Total {formatMMSS(elapsed)}</span>
-        <span className="workout-bar-spacer" />
-        <SyncBadge />
-        <SoundBadge />
-      </header>
-
-      <div className="workout-grid">
+    <SessionShell
+      className={(flashCountdown ? "tint--countdown" : TINT_CLASS[current.kind]) + (activeSet ? " workout--set" : "")}
+      label={roundLabel}
+      clock={`Total ${formatMMSS(elapsed)}`}
+      stacked={stacked}
+      paused={isPaused}
+      progress={progress}
+      list={
         <JourneyMap
           steps={state.steps}
-          sections={state.sections}
+          // "1 × Circuit" says nothing on a mobility day; its name does.
+          sections={gentle ? state.sections.map((x) => ({ ...x, title: x.title.replace(/^(\d+) × circuit$/i,
+            (_m, n) => `${plan.blocks.display_name ?? "Circuit"}${n === "1" ? "" : ` × ${n}`}`) })) : state.sections}
           cursor={state.cursor}
           deferred={state.deferred}
           completion={completionMap}
           collapsed={stacked && !mapOpen}
           onToggleCollapsed={stacked ? () => setMapOpen((o) => !o) : undefined}
         />
-
-        <main className={`workout-pane workout-pane--${density}`} {...swipe}>
+      }
+      stageClass={`workout-pane--${density}`}
+      stage={{ ...swipe, children: (
+        <>
+          {side?.phase === "swap" && <SwitchSides name={current.exerciseRef?.name ?? current.label} left={side.left} />}
+          {/* After the swap card, which covers the stage: later is on top. */}
           {isPaused && <div className="paused-badge">Paused</div>}
-          <div className="workout-pane-body">
+          <div className="workout-pane-body stage-in" key={stepKey}>
             {density === "log" && restExercise && restEntryRef.current ? (
               <RestLog
                 plan={plan}
@@ -462,9 +608,15 @@ function WorkoutRun({
                 serverLoggedCount={serverLoggedCount}
                 lastLogged={lastLogged}
                 isFinisher={current.circuitId === "finisher"}
+                target={targetOf(findExercise(plan, restExercise.name), restEntryRef.current.setNum)}
+                nextTarget={upNextTarget}
+                nextSame={restEntryRef.current.setNum < totalSetsFor(plan, restExercise.name)
+                  ? targetOf(findExercise(plan, restExercise.name), restEntryRef.current.setNum + 1) : null}
+                days={priorDays}
+                date={todayISO}
                 onLoggedSet={onLoggedSet}
                 onNext={nextStep}
-                onDeferNext={canDeferNext === "yes" ? deferNext : null}
+                onDeferNext={canDeferNext === "yes" && !gentle ? deferNext : null}
                 minRest={minRest}
                 restElapsed={stepElapsed}
                 skipped={skippedSets.has(`${visit}:${restExercise.name}`)}
@@ -480,7 +632,6 @@ function WorkoutRun({
                 step={current}
                 remaining={remaining}
                 stepElapsed={stepElapsed}
-                isPaused={isPaused}
                 planExerciseNames={planExerciseNames}
                 visit={visit}
                 sessionSets={sessionSets}
@@ -488,35 +639,24 @@ function WorkoutRun({
                 lastLogged={lastLogged}
                 upNextExercise={nextExerciseFor(state.steps, state.cursor.stepIndex,
                                                 state.cursor.currentRound)}
+                target={current.kind === "exercise" ? targetOf(current.exerciseRef, visit) : upNextTarget}
+                seed={todayISO}
               />
             )}
           </div>
-        </main>
-      </div>
+        </>
+      ) }}
+      controls={<>
 
-      {/* GD-DISTANCE: outside the pane, spanning the full width in every
-          mode. Inside the pane it followed the pane's width, so hiding the
-          journey map for a set moved every button — Pause jumped from
-          x 251–474 to 627–802 at the set/rest boundary, under the thumb.
-          The row is also FIVE FIXED SLOTS (Prev · Pause · Skip · Busy · More):
-          a control that doesn't apply leaves its slot empty rather than
-          letting its neighbours slide over. */}
-      <div className="workout-actions" data-testid="workout-actions">
-        {density === "glance" &&
-          (strengthSet ? (
-            <button type="button" className="btn btn--primary btn--block" onClick={nextStep} aria-label="Set done">
-              Set done ✓
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn--primary btn--block"
-              onClick={togglePause}
-              aria-label={isPaused ? "Resume" : "Pause"}
-            >
-              {isPaused ? "▶ Resume" : "⏸ Pause"}
-            </button>
-          ))}
+        {/* Outside the stage, spanning the full width in every mode, and FIVE
+            FIXED SLOTS (Prev · Pause · Skip · Busy · More): a control that
+            doesn't apply leaves its slot empty rather than letting its
+            neighbours slide over. */}
+        {density === "glance" && strengthSet && (
+          <button type="button" className="btn btn--primary btn--block" onClick={nextStep} aria-label="Set done">
+            Set done ✓
+          </button>
+        )}
         {density === "glance" && canDeferCurrent === "last" && current?.exerciseRef
           && state.deferred.includes(current.exerciseRef.name) && (
           <div className="defer-hint" data-testid="defer-hint">
@@ -527,11 +667,9 @@ function WorkoutRun({
           <button type="button" className="btn" onClick={prevStep} disabled={isFirstStepCursor(state)} aria-label="Previous step">
             ◀ Prev
           </button>
-          {density === "log" || strengthSet ? (
-            <button type="button" className="btn" onClick={togglePause} aria-label={isPaused ? "Resume" : "Pause"}>
-              {isPaused ? "▶ Resume" : "⏸ Pause"}
-            </button>
-          ) : <span className="workout-slot" aria-hidden="true" />}
+          <button type="button" className="btn" onClick={togglePause} aria-label={isPaused ? "Resume" : "Pause"}>
+            {isPaused ? "▶ Resume" : "⏸ Pause"}
+          </button>
           {locked ? (
             <button type="button" className="btn btn--early" onClick={startEarly} data-testid="start-early">
               {earlyAsk === stepKey ? "Sure? Start" : "Start early"}
@@ -542,7 +680,7 @@ function WorkoutRun({
               {minRest ? "Next ▶" : density === "log" ? "Skip rest ▶" : "Skip ▶"}
             </button>
           )}
-          {density === "glance" && canDeferCurrent === "yes" ? (
+          {density === "glance" && canDeferCurrent === "yes" && !gentle ? (
             <button type="button" className="btn btn--defer" onClick={deferCurrent}
                     data-testid="defer-current" aria-label="Machine busy — do the next exercise first">
               Busy — later
@@ -558,8 +696,8 @@ function WorkoutRun({
             ⋯ More
           </button>
         </div>
-      </div>
-
+      </>}
+    >
       {wakeHint && (
         <div className="hint-banner" role="status">
           <span>
@@ -617,7 +755,7 @@ function WorkoutRun({
           onFinish={() => onDone(elapsed)}
         />
       )}
-    </div>
+    </SessionShell>
   );
 }
 
@@ -641,19 +779,19 @@ function Glance({
   step,
   remaining,
   stepElapsed,
-  isPaused,
   planExerciseNames,
   visit,
   sessionSets,
   serverLoggedCount,
   lastLogged,
   upNextExercise,
+  target,
+  seed,
 }: {
   plan: Plan;
   step: Step;
   remaining: number;
   stepElapsed: number;
-  isPaused: boolean;
   planExerciseNames: string[];
   visit: number;
   sessionSets: SessionSets;
@@ -661,14 +799,32 @@ function Glance({
   lastLogged: Record<string, LastLoggedEntry>;
   /** GD-REST-TILES: what a rest leads into. Null on the final rest. */
   upNextExercise: PlannedExercise | null;
+  /** TODAYS-TARGET: for this set, or during a rest for the one coming up. */
+  target: Target | null;
+  seed: string;
 }) {
+  const side = sideNow(step.side_sec, step.duration_sec, remaining);
+  const timeLabel = side ? SIDE_LABEL[side.phase] : "Time left";
   if (step.kind === "warmup" || step.kind === "cooldown") {
     return (
-      <>
-        <div className="glance-set">{step.kind === "warmup" ? "Warmup" : "Cool down"}</div>
-        <div className="glance-time mono" data-testid="glance-time" data-mode="rest">{formatMMSS(remaining)}</div>
-        {step.label && <div className="glance-desc">{step.label}</div>}
-      </>
+      <div className="glance-strength">
+        <div className="glance-set">{step.kind === "warmup" ? "Warm up" : "Cool down"}</div>
+        {step.label && <div className="glance-name">{step.label}</div>}
+        {step.note && <div className="glance-desc">{step.note}</div>}
+        <Figure name={step.label} mirrored={side?.phase === "second"} />
+        <StageCards mode="rest" cards={[{ label: timeLabel, value: formatMMSS(side ? side.left : remaining), testId: "glance-time" }]} />
+      </div>
+    );
+  }
+  if (step.kind === "rest" && GENTLE.has(plan.session_type)) {
+    return (
+      <div className="glance-strength">
+        <div className="glance-set">{upNextExercise ? "Next" : "Rest"}</div>
+        {upNextExercise && <div className="glance-name">{upNextExercise.name}</div>}
+        {upNextExercise?.notes && <div className="glance-desc">{upNextExercise.notes}</div>}
+        {upNextExercise && <Figure name={upNextExercise.name} />}
+        <StageCards mode="rest" cards={[{ label: "Starts in", value: formatMMSS(remaining), testId: "glance-time" }]} />
+      </div>
     );
   }
   if (step.kind === "rest") {
@@ -679,7 +835,7 @@ function Glance({
         <div className="glance-set">{step.isRoundBreak ? "Between rounds" : "Rest"}</div>
         <div className="glance-time mono" data-testid="glance-time" data-mode="rest">{formatMMSS(remaining)}</div>
         {step.label && step.label !== "Rest" && <div className="glance-desc">{step.label}</div>}
-        <UpNextTiles plan={plan} exercise={upNextExercise}
+        <UpNextTiles plan={plan} exercise={upNextExercise} target={target}
                      sessionSets={sessionSets} lastLogged={lastLogged} />
       </>
     );
@@ -695,7 +851,6 @@ function Glance({
     const setNum = Math.min(n, total);
     setLabel = `Set ${setNum} of ${total}`;
   }
-  const reps = ex?.format === "reps" && ex.target_reps != null ? `${ex.target_reps} reps` : null;
   const load = ex?.format === "reps" && ex.target_load_lbs != null ? `${fmt(ex.target_load_lbs)} lb` : null;
   const tags = ex ? exerciseTags(ex, plan.blocks?.rpe_cap ?? null) : [];
   // GD-LAST-ROUND: today's logged sets outrank the previous session.
@@ -709,57 +864,62 @@ function Glance({
   // across the top, then SET x OF y and the name, then a half-size timer.
   // The old "Last:" line and the "2×10-12" notes line are gone from this
   // screen: reps, sets and the last set now live in the tiles.
+  const time = formatMMSS(openEnded ? stepElapsed : side ? side.left : remaining);
+  const timeName = openEnded ? "Set time" : "Time remaining";
+  // Mobility and core: no weight and no effort target, so the lifting tiles have
+  // nothing to say ("BW · RPE 7"). The figure is the screen, with two cards.
+  if (ex && GENTLE.has(plan.session_type)) {
+    return (
+      <div className="glance-strength glance-gentle" data-mode="set" data-testid="glance-gentle">
+        {totalSetsFor(plan, name) > 1 && setLabel && <div className="glance-set">{setLabel}</div>}
+        <div className="glance-name">{name}</div>
+        {ex.notes && <div className="glance-desc">{ex.notes}</div>}
+        <Figure name={name} mirrored={side?.phase === "second"} />
+        <StageCards cards={[
+          ...(ex.format === "reps" && ex.target_reps != null
+            ? [{ label: "Reps", value: String(ex.target_reps), accent: true }] : []),
+          { label: openEnded ? "Time" : timeLabel, value: time, testId: "glance-time" },
+        ]} />
+      </div>
+    );
+  }
   if (ex?.format === "reps") {
     return (
       <div className="glance-strength" data-mode="set" data-testid="glance-strength">
-        <StrengthTiles reps={ex.target_reps ?? null} cap={capForHint} last={last}
+        <StrengthTiles reps={target?.reps ?? ex.target_reps ?? null} cap={target?.cap ?? capForHint} last={last}
+                       shoot={target?.weight ?? null}
                        lastRound={shown?.round ?? null}
                        noLoad={hasNoLoad(ex, plan.blocks?.load_config)} />
         {setLabel && <div className="glance-set">{setLabel}</div>}
-        {/* EXTRA-FIGURES: the figure sits BESIDE the name, not above it. This
-            pane is already full on an iPad in landscape — a stacked figure
-            overflowed it at both ends and clipped the tile labels and the timer.
-            Beside the name it costs no height at all. Same registry the flow
-            uses, keyed by exercise name; nothing renders when there is no
-            drawing, so the layout is untouched for every exercise without one. */}
-        <div className="glance-name-row">
-          <PoseFigure name={name} className="glance-thumb" />
-          <div className="glance-name">{name}</div>
-        </div>
+        <div className="glance-name">{name}</div>
+        {target && <div className="glance-desc glance-coach" data-testid="coach-line">{coachLine(target, `${seed}${name}`)}</div>}
         {tags.length > 0 && <div className="glance-target glance-adjusted">{tags.join(" · ")}</div>}
-        <div className="glance-time glance-time--set mono" data-testid="glance-time"
-             aria-label={openEnded ? "Set time" : "Time remaining"}>
-          {formatMMSS(openEnded ? stepElapsed : remaining)}
-        </div>
+        {/* Takes whatever height is left, so it can never push the tiles or the
+            clock off the stage. Nothing renders without a drawing. */}
+        <Figure name={name} />
+        <div className="glance-time glance-time--set mono" data-testid="glance-time" aria-label={timeName}>{time}</div>
       </div>
     );
   }
 
-  // Timed exercises (planks, holds, steady cardio) keep the existing layout:
-  // there are no reps to put in a tile.
+  // Timed exercises (planks, holds, steady cardio): the same stage, with the
+  // effort and the clock as its cards.
   return (
-    <>
+    <div className="glance-strength">
       {setLabel && <div className="glance-set">{setLabel}</div>}
-      <div className="glance-name-row">
-        <PoseFigure name={name} className="glance-thumb" />
-        <div className="glance-name">{name}</div>
-      </div>
+      <div className="glance-name">{name}</div>
       {/* Steady cardio carries the intensity as its step label. */}
-      {step.label !== name && <div className="glance-target">{step.label}</div>}
-      {(reps || load || capForHint != null) && (
-        <div className="glance-target" data-testid="glance-target-block">
-          {[reps, load, capForHint != null ? `RPE ${capForHint}` : null]
-            .filter(Boolean).join("  ·  ")}
-        </div>
-      )}
-      {repsLeft && <div className="glance-repsleft dim" data-testid="glance-reps-left">{repsLeft}</div>}
+      {step.label !== name && <div className="glance-desc">{step.label}</div>}
+      {ex?.notes && ex.notes !== step.label && <div className="glance-desc">{ex.notes}</div>}
       {tags.length > 0 && <div className="glance-target glance-adjusted">{tags.join(" · ")}</div>}
-      <div className="glance-time mono" data-testid="glance-time"
-           aria-label={openEnded ? "Set time" : "Time remaining"}>
-        {formatMMSS(openEnded ? stepElapsed : remaining)}
-      </div>
-      {!isPaused && ex?.notes && <div className="glance-desc">{ex.notes}</div>}
-    </>
+      <Figure name={name} mirrored={side?.phase === "second"} />
+      <StageCards cards={[
+        ...(load ? [{ label: "Weight", value: fmt(ex!.target_load_lbs!), unit: "lb" }] : []),
+        ...(capForHint != null
+          ? [{ label: "RPE", value: fmt(capForHint), sub: repsLeft }] : []),
+        { label: openEnded ? "Time" : timeLabel, value: time, testId: "glance-time" },
+      ]} />
+    </div>
   );
 }
 
@@ -782,6 +942,11 @@ function RestLog({
   restElapsed,
   skipped,
   onLogAnyway,
+  target,
+  nextTarget,
+  nextSame,
+  days,
+  date,
 }: {
   plan: Plan;
   exerciseName: string;
@@ -806,12 +971,33 @@ function RestLog({
   /** He skipped the set this rest follows. */
   skipped: boolean;
   onLogAnyway: () => void;
+  /** TODAYS-TARGET: what the set being logged was told, and the one coming up. */
+  target: Target | null;
+  nextTarget: Target | null;
+  /** The next set of the lift being logged. */
+  nextSame: Target | null;
+  days: readonly SessionDayRow[];
+  date: string;
 }) {
   const exercise = findExercise(plan, exerciseName);
   const total = totalSetsFor(plan, exerciseName);
   const logged = loggedCountFor(exerciseName, sessionSets, serverLoggedCount);
   const thisSetLogged = logged >= setNum;
   const lastHint = lastLogged[exerciseName] ?? null;
+  // COACH: a word on the set just logged. Spoken only when it is worth it and
+  // nothing else is being said.
+  const justDone = thisSetLogged ? sessionSets[exerciseName]?.find((s) => s.set_num === setNum) ?? null : null;
+  const word = justDone && target ? afterSet(justDone, {
+    record: !justDone.pain && isRecord(exerciseName, justDone, lastHint, days,
+      (sessionSets[exerciseName] ?? []).filter((s) => s.set_num < setNum)),
+    push: !justDone.pain && !["light", "pain", "eased"].includes(target.why),
+    seed: `${date}${exerciseName}${setNum}`,
+    next: nextSame,
+  }) : null;
+  const wordText = word?.loud ? word.text : null;
+  useEffect(() => {
+    if (wordText && !window.speechSynthesis?.speaking) speak(wordText);
+  }, [wordText]);
   const dropped = minRest && thisSetLogged ? repsDropped(sessionSets[exerciseName]) : 0;
 
   return (
@@ -836,7 +1022,7 @@ function RestLog({
             </button>
           )}
         </div>
-        <UpNextTiles plan={plan} exercise={upNextExercise}
+        <UpNextTiles plan={plan} exercise={upNextExercise} target={nextTarget}
                      sessionSets={sessionSets} lastLogged={lastLogged} />
       </div>
       {/* GD-DISTANCE: exercise notes moved here from the active set. This is
@@ -850,6 +1036,7 @@ function RestLog({
           {minRest ? `${upNextExercise!.name}: ` : ""}{setupReminder((minRest ? upNextExercise : exercise)?.notes)}
         </div>
       )}
+      {word && <div className="restlog-word" role="status" data-testid="coach-word">{word.text}</div>}
       {dropped >= REPS_DROP_MORE_REST && (
         <div className="restlog-more" role="status" data-testid="more-rest">
           Down {dropped} reps from your last set. Take 30 seconds more.
@@ -886,16 +1073,16 @@ function RestLog({
           week_num={plan.week_num}
           set_num={setNum}
           total_sets={total}
-          prefill={computePrefill(
+          prefill={withTarget(target, computePrefill(
             exerciseName,
             exercise.format,
             exercise.target_load_lbs ?? null,
             exercise.target_reps ?? null,
-            exercise.duration_sec ?? null,
+            heldSec(exercise),
             sessionSets,
             lastHint,
             exercise.load_from != null,
-          )}
+          ))}
           lastHint={lastHint}
           alreadyFullyLogged={false}
           isFinisher={isFinisher}
@@ -904,6 +1091,13 @@ function RestLog({
       )}
     </>
   );
+}
+
+/** The card opens on what he was told to lift, not on last week's set. */
+function withTarget(t: Target | null, p: ReturnType<typeof computePrefill>): ReturnType<typeof computePrefill> {
+  if (!t) return p;
+  // First time: no number to offer. "Back from a break" etc. all have one.
+  return { ...p, weight: t.weight ?? (t.why === "first" ? null : p.weight), reps: t.reps ?? p.reps };
 }
 
 function findExercise(plan: Plan, name: string) {

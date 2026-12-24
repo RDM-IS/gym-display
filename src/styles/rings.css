@@ -1,0 +1,37 @@
+/* STATUS-RINGS */
+.rings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 28px; align-items: center; padding: 10px 16px;
+  border-radius: 14px; background: rgba(52, 43, 36, 0.42); border: 1px solid var(--line); }
+@media (min-width: 900px) { .rings { grid-template-columns: auto minmax(0, 1fr); } }
+.rings-week { display: flex; align-items: center; gap: 18px; }
+.rings-big { flex: none; width: 132px; height: 132px; }
+.ring--exercise { --ring: var(--accent); } .ring--weight { --ring: var(--danger); } .ring--nutrition { --ring: var(--ok); }
+.ring-track { fill: none; stroke: var(--ring); stroke-opacity: 0.22; stroke-width: 20; }
+.ring-fill { fill: none; stroke: var(--ring); stroke-width: 20; stroke-linecap: round; stroke-dasharray: 1 1; animation: ring-draw 900ms cubic-bezier(0.2, 0.8, 0.3, 1); }
+.rings-key { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.rings-key li { display: grid; grid-template-columns: 14px auto; column-gap: 10px; align-items: center; }
+.ring-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--ring); }
+.ring-name { font-size: 17px; font-weight: 800; }
+.ring-val { grid-column: 2; font-size: 15px; color: var(--fg-dim); white-space: nowrap; }
+.rings-side { min-width: 0; }
+.rings-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.ring-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border-radius: 12px;
+  font-size: 15px; font-weight: 700; border: 2px solid transparent; }
+.ring-day svg { width: min(100%, 68px); aspect-ratio: 1; }
+.ring-day--today { background: rgba(184, 161, 217, 0.16); }
+.ring-day[aria-pressed="true"] { border-color: var(--accent); }
+.ring-part { fill: none; stroke-width: 17; stroke: var(--accent); }
+.ring-part--empty { stroke-opacity: 0.2; }
+.ring-part--half { stroke-opacity: 0.55; }
+.ring-part--full { stroke-dasharray: 1 1; animation: ring-draw 700ms ease-out; }
+.rings-note { margin-top: 4px; min-height: 1.4em; font-size: 15px; color: var(--fg-dim); text-align: center; }
+@keyframes ring-draw { from { stroke-dashoffset: 1; } }
+@media (prefers-reduced-motion: reduce) { .ring-fill, .ring-part--full { animation: none; } }
+@media (orientation: portrait) { .rings-big { width: 168px; height: 168px; } .rings-key { gap: 10px; } .ring-day svg { width: min(100%, 84px); } }
+@media (orientation: landscape) {
+  /* 6px, not 10: the whole page has to fit above the bar on the iPad's own engine. */
+  .rings--compact { padding-block: 6px; }
+  .rings--compact .rings-big { width: 98px; height: 98px; }
+  .rings--compact .rings-key li { grid-template-columns: 14px 84px auto; }
+  .rings--compact .ring-val { grid-column: 3; }
+  .rings--compact .ring-name { font-size: 15px; }
+}

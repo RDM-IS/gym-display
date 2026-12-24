@@ -19,6 +19,8 @@ export interface SetEntry {
   rpe_actual: number | null;
   /** Machine positions recorded with this set (seat / pad / range), if any. */
   setup?: MachineSetup | null;
+  /** He tapped pain on this set: nothing pushes that lift again today. */
+  pain?: boolean;
 }
 
 /** "Reps dropped": how many fewer than the set before it, at the same weight or

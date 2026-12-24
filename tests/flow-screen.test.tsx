@@ -321,3 +321,59 @@ describe("FlowScreen — hands-free", { timeout: 120_000 }, () => {
     expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
   });
 });
+
+describe("Back, Skip and End buttons", () => {
+  const tap = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  const at = () => screen.getByTestId("flow-run").getAttribute("data-index");
+  const summaries = () => posted.filter((p) => p.log_type === "session_summary").map((p) => p.sets[0].notes);
+
+  it("skips and goes back, and neither tap pauses", async () => {
+    start();
+    expect((screen.getByRole("button", { name: "Previous step" }) as HTMLButtonElement).disabled).toBe(true);
+    const skip = screen.getByRole("button", { name: "Skip to next" });
+    fireEvent.pointerDown(skip, { pointerId: 1 }); fireEvent.pointerUp(skip, { pointerId: 1 }); fireEvent.click(skip);
+    tap("Skip to next");
+    expect(at()).toBe("2");
+    tap("Previous step");
+    expect(at()).toBe("1");
+    expect(screen.queryByTestId("flow-paused")).toBeNull();
+  });
+
+  it("End asks first, holds the clock, and Keep going resumes", async () => {
+    start();
+    await advance(60_000);
+    tap("End");
+    const left = screen.getByTestId("flow-clock").textContent;
+    await advance(30_000);
+    expect(screen.getByTestId("flow-clock").textContent).toBe(left);
+    tap("Keep going");
+    await advance(5_000);
+    expect(screen.queryByTestId("end-ask")).toBeNull();
+    expect(screen.getByTestId("flow-clock").textContent).not.toBe(left);
+    expect(posted).toHaveLength(0);
+  });
+
+  it("ended before half is partial; after half it counts; either is saved once", async () => {
+    start();
+    await advance(300_000);
+    tap("End"); tap("End and save");
+    await advance(1000);
+    expect(screen.getByTestId("flow-done").textContent).toContain("ended early");
+    expect(screen.getByTestId("flow-log-status").textContent).toContain("Logged");
+    expect(summaries()).toEqual(["recovery_flow: partial 5 of 32 min"]);
+    cleanup(); posted = [];
+    start();
+    await advance(TOTAL_MS / 2 + 10_000);
+    tap("End"); tap("End and save");
+    await advance(1000);
+    expect(summaries()).toEqual(["recovery_flow: complete 16 min"]);
+  });
+
+  it("skipping to the end is not a finished flow", async () => {
+    start();
+    await advance(10_000);
+    for (let i = 0; i < ITEMS.length; i++) tap("Skip to next");
+    await advance(1000);
+    expect(summaries()).toEqual(["recovery_flow: partial 0 of 32 min"]);
+  });
+});

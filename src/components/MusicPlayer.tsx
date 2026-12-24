@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { playlistFor } from "../lib/music";
 import type { SessionType } from "../lib/types";
 
@@ -58,10 +58,25 @@ export default function MusicPlayer({
     }
   }, [expanded, storageKey]);
 
+  // The bar is fixed to the bottom, so the screen above has to know its height,
+  // closed or open, or its buttons end up under it.
+  const bar = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const measure = () => root.style.setProperty("--music-h", `${el.offsetHeight}px`);
+    measure();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    ro?.observe(el);
+    return () => { ro?.disconnect(); root.style.removeProperty("--music-h"); };
+  }, [playlist]);
+
   if (!playlist) return null;
 
   return (
     <section
+      ref={bar}
       className={`music${expanded ? " music--open" : ""}`}
       data-testid="music-player"
       data-expanded={expanded ? "1" : "0"}

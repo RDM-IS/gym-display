@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { audioStatus, subscribeAudio, toggleMuted, unlockAudio } from "../lib/audio";
+import { audioStatus, isMuted, stopSpeech, subscribeAudio, toggleMuted, unlockAudio } from "../lib/audio";
 
 /** Visible sound state. iOS only starts audio from a tap, so "locked" is a
  * button that unlocks it. */
@@ -17,7 +17,7 @@ export default function SoundBadge() {
     <button
       type="button"
       className="badge badge--button"
-      onClick={() => toggleMuted()}
+      onClick={() => { toggleMuted(); if (isMuted()) stopSpeech(); }}
       aria-label={status === "on" ? "Sound on — tap to mute" : "Muted — tap for sound"}
     >
       {status === "on" ? "🔊 Sound on" : "🔇 Muted"}

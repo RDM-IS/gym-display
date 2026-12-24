@@ -115,7 +115,7 @@ describe("keypad + chips + flags → one session_log row", () => {
     fireEvent.click(within(settingPad).getByRole("button", { name: "Digit 7" }));
     fireEvent.click(within(settingPad).getByRole("button", { name: "Done" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "RPE 8.5" }));
+    fireEvent.click(screen.getByRole("button", { name: "2 left" }));
     fireEvent.click(screen.getByRole("button", { name: "machine taken" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Log Leg press set 2" }));
@@ -123,7 +123,7 @@ describe("keypad + chips + flags → one session_log row", () => {
 
     const set = posted[0].sets[0];
     expect(set).toMatchObject({
-      set_num: 2, weight_lbs: 135, reps_done: 12, rpe_actual: 8.5, is_skipped: false,
+      set_num: 2, weight_lbs: 135, reps_done: 12, rpe_actual: 8, is_skipped: false,
       notes: "seat=7; machine taken",
     });
     await waitFor(() => expect(logged).toHaveLength(1));

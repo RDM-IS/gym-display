@@ -272,6 +272,8 @@ async function lastVisibleLeafBox(page: Page): Promise<Box | null> {
     for (const el of Array.from(document.querySelectorAll("body *"))) {
       if (el.children.length > 0) continue;
       if (el.closest(".app-nav")) continue;
+      // A closed <details> keeps its contents' boxes but shows none of them.
+      if (el.closest("details:not([open])") && !el.closest("summary")) continue;
       const st = getComputedStyle(el as HTMLElement);
       if (st.display === "none" || st.visibility === "hidden" || st.opacity === "0") continue;
       const r = el.getBoundingClientRect();
@@ -334,10 +336,12 @@ test.describe("Sessions: the Bodyweight button (SESSION-OPEN 3a)", () => {
   test("is shown, tappable and clear of the nav in the real shell", async ({ page }) => {
     await mockApi(page);
     await page.goto("/library");
-    const bw = page.getByTestId("quick-bodyweight");
+    // One tap into Strength on the wheel, with nothing to scroll.
+    const wheel = page.getByTestId("wheel");
+    await wheel.getByRole("button", { name: "Strength" }).tap();
+    const bw = wheel.getByRole("button", { name: /Bodyweight/ });
     await expect(bw).toBeVisible();
-    await expect(bw).toContainText("Bodyweight");
-    await expect(page.getByTestId("quick-strength")).toContainText("Circuit A");
+    await expect(wheel.getByRole("button", { name: /Circuit/ })).toBeVisible();
     const box = (await bw.boundingBox())!;
     for (const n of await navBoxes(page)) {
       expect(overlaps(box, n), "Bodyweight sits under the nav").toBe(false);
@@ -357,6 +361,7 @@ test.describe("Sessions: the week counter (SESSION-OPEN 5a)", () => {
     for (const n of await navBoxes(page)) {
       expect(overlaps(box, n), "the counter sits under the nav").toBe(false);
     }
+    await page.getByTestId("library-list").tap();
     await expect(page.getByTestId("quick-strength").getByTestId("counts-tag")).toBeVisible();
     await expect(page.getByTestId("quick-bodyweight").getByTestId("counts-tag")).toBeVisible();
     await expect(page.getByTestId("quick-recovery").getByTestId("counts-tag")).toHaveCount(0);

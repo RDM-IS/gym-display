@@ -31,30 +31,8 @@
 .flow-thumb-slot { flex: none; width: 64px; height: 48px; }
 
 
-.flow-run {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  height: var(--vvh, 100dvh);
-  padding: calc(var(--safe-top) + 16px) var(--gutter) calc(var(--safe-bottom) + 16px);
-  touch-action: pan-y;
-  user-select: none;
-  -webkit-user-select: none;
-  background: linear-gradient(180deg, #102a26 0%, #0a0a0a 70%);
-}
+.flow-run { background: linear-gradient(180deg, var(--stage-prep) 0%, var(--bg) 80%); }
 
-.flow-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gap);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.flow-round { color: var(--accent); }
-.flow-mute { min-width: var(--tap); min-height: var(--tap); font-size: 24px; }
 
 .flow-body {
   flex: 1;
@@ -76,7 +54,7 @@
 /* ── YOGA-2 pose figures ─────────────────────────────────────────────── */
 /* Line drawings take the foreground token; the box size is fixed in CSS so
    nothing shifts when a figure paints. Figures never take pointer input —
-   the flow stays tap-to-pause / swipe-to-skip only. */
+   a tap anywhere still pauses. */
 .pose-figure {
   color: var(--fg);
   pointer-events: none;
@@ -84,76 +62,45 @@
 }
 .pose-figure svg { display: block; width: 100%; height: 100%; }
 
-/* Portrait: figure on top, about 40% of the screen. The Next strip sits
-   below the body in the normal flow, so it never covers the cue. */
-.flow-body--figure {
-  justify-content: flex-start;
-  gap: 10px;
-  padding-bottom: 16px;
-}
-.flow-figure {
-  height: calc(var(--vvh, 100dvh) * 0.4);
-  width: 100%;
-  max-width: calc(var(--vvh, 100dvh) * 0.4 * 4 / 3);
-}
-.flow-body--figure .flow-text { flex: 1; justify-content: center; gap: 10px; }
-/* Portrait: the FIGURE gives way, never the text. MUSIC-1's fixed player
-   reserves its height at the bottom of .flow-run, and with the figure pinned
-   at 40% (flex: none from .pose-figure) the text overflowed onto the Next
-   strip — "Easier: …" drew under it mid-hold (found 2026-11-10 by
-   e2e/flow.e2e.ts). Shrinking is fixed per screen size, so nothing moves
-   during a hold. Landscape overrides this below. */
-.flow-body--figure .flow-figure { flex: 0 1 auto; min-height: 120px; }
-.flow-body--figure .flow-text { flex-shrink: 0; }
-
-/* Landscape: figure left, text right. */
-@media (orientation: landscape) and (min-width: 900px) {
-  .flow-body--figure {
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: 32px;
-  }
-  .flow-body--figure .flow-figure {
-    width: 46%;
-    max-width: none;
-    height: auto;
-    aspect-ratio: 4 / 3;
-  }
-  .flow-body--figure .flow-text { flex: 1; min-width: 0; }
-  .flow-body--figure .flow-clock { font-size: 130px; }
+/* Tall stage: figure over text. Wide stage: figure beside text. The FIGURE
+   gives way, never the text, and its size depends only on the stage, so
+   nothing moves during a hold. */
+.flow-body--figure { gap: 10px; }
+.flow-body--figure .flow-figure { flex: 1 1 0; min-height: 0; width: 100%; max-height: 46cqh; }
+.flow-body--figure .flow-text { flex: none; gap: 8px; }
+@container (min-aspect-ratio: 1 / 1) {
+  .flow-body--figure { flex-direction: row; gap: 20px; }
+  .flow-body--figure .flow-figure { flex: 0 0 44%; max-height: 90%; aspect-ratio: 4 / 3; }
+  .flow-body--figure .flow-text { flex: 1; min-width: 0; padding-right: 8px; }
 }
 
-.pose-thumb { width: 64px; height: 48px; }
 .flow-switch-figure { width: 280px; height: 210px; }
-.flow-step { font-size: 18px; }
-.flow-name { font-size: 64px; font-weight: 800; line-height: 1.05; }
+.flow-name { font-size: clamp(30px, min(7cqi, 11cqh), 64px); font-weight: 800; line-height: 1.05; }
 .flow-side {
-  font-size: 40px;
+  font-size: clamp(20px, min(4.6cqi, 7cqh), 40px);
   font-weight: 800;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .flow-clock {
-  font-size: 150px;
+  font-size: clamp(56px, min(15cqi, 24cqh), 150px);
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.flow-cue { font-size: 24px; color: var(--fg-dim); max-width: 34ch; }
-.flow-easier { font-size: 20px; color: var(--fg-faint); }
+.flow-cue { font-size: clamp(16px, min(3cqi, 4.6cqh), 24px); color: var(--fg-dim); max-width: 34ch; }
+.flow-easier { font-size: clamp(14px, min(2.6cqi, 4cqh), 20px); color: var(--fg-faint); }
 
 /* YOGA-3: the Next strip is always on screen (fixed height, in the layout),
    so nothing appears, disappears or moves during a hold. */
-.flow-run { --next-bar-h: 96px; }
 .flow-next {
   flex: none;
-  height: var(--next-bar-h);
+  height: clamp(56px, 15cqh, 88px);
   box-sizing: border-box;
   padding: 10px 20px;
   border-radius: 16px;
-  background: rgba(255, 209, 102, 0.1);
-  border: 2px solid rgba(255, 209, 102, 0.45);
-  font-size: 28px;
+  background: rgba(184, 161, 217, 0.1);
+  border: 2px solid rgba(184, 161, 217, 0.45);
+  font-size: clamp(18px, 3.4cqi, 26px);
   font-weight: 800;
   text-align: center;
   display: flex;
@@ -162,58 +109,27 @@
   gap: 16px;
   overflow: hidden;
 }
-.flow-next-thumb-slot { flex: none; width: 104px; height: 78px; }
-.flow-next-thumb { width: 104px; height: 78px; margin: 0; }
+.flow-next-thumb-slot { flex: none; height: 100%; aspect-ratio: 4 / 3; }
+.flow-next-thumb { width: 100%; height: 100%; margin: 0; }
 
 /* Transition: "Move into position" and a seconds countdown. */
 .flow-move {
-  font-size: 34px;
+  font-size: clamp(18px, min(3.8cqi, 6cqh), 34px);
   font-weight: 800;
   letter-spacing: 0.04em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .flow-move--idle { visibility: hidden; }
-.flow-clock--moving { color: var(--accent); }
+.flow-clock--moving { color: var(--accent-text); }
 
-.flow-switch {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  background: rgba(10, 10, 10, 0.985);
-  text-align: center;
-}
 .flow-switch-title {
-  font-size: 110px;
+  font-size: clamp(44px, min(13cqi, 20cqh), 110px);
   font-weight: 900;
   line-height: 1;
-  color: var(--accent);
+  color: var(--accent-text);
 }
-.flow-switch-next { font-size: 44px; font-weight: 800; }
-.flow-roundcard .flow-switch-title { color: var(--ok); }
-
-.flow-paused {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(10, 10, 10, 0.78);
-  font-size: 48px;
-  font-weight: 800;
-}
-
-@media (max-width: 700px) {
-  .flow-figure { height: calc(var(--vvh, 100dvh) * 0.32); }
-  .flow-switch-figure { width: 200px; height: 150px; }
-  .flow-name { font-size: 44px; }
-  .flow-side { font-size: 30px; }
-  .flow-clock { font-size: 110px; }
-  .flow-switch-title { font-size: 72px; }
-}
+.flow-switch-next { font-size: clamp(22px, 5cqi, 44px); font-weight: 800; }
+.flow-roundcard .flow-switch-title { color: var(--ok-text); }
 
 /* YOGA-5: the Sanskrit name, smaller and quieter than the English one it
    sits under. Display spelling only — the voice uses the phonetic form. */

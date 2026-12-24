@@ -79,9 +79,9 @@
 .status-error {
   padding: 10px 14px;
   border-radius: 10px;
-  background: rgba(255, 80, 80, 0.15);
-  border: 1px solid rgba(255, 80, 80, 0.4);
-  color: #ffd1d1;
+  background: rgba(232, 165, 184, 0.15);
+  border: 1px solid rgba(232, 165, 184, 0.4);
+  color: var(--danger-text);
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
   font-size: 14px;
 }
@@ -157,11 +157,11 @@
 
 .seven-day-row--today {
   border-color: var(--accent);
-  background: rgba(255, 209, 102, 0.08);
+  background: rgba(184, 161, 217, 0.08);
 }
 
 .seven-day-row--skipped { opacity: 0.55; }
-.seven-day-row--incomplete { border-color: rgba(255, 80, 80, 0.4); }
+.seven-day-row--incomplete { border-color: rgba(232, 165, 184, 0.4); }
 
 .seven-day-date { color: var(--fg-faint); }
 .seven-day-label { display: flex; flex-direction: column; min-width: 0; }
@@ -196,9 +196,9 @@
   text-transform: uppercase;
 }
 
-.outlier-kind--RPE9 { color: var(--danger); }
-.outlier-kind--Incomplete { color: var(--accent); }
-.outlier-kind--Painnote { color: var(--danger); }
+.outlier-kind--RPE9 { color: var(--danger-text); }
+.outlier-kind--Incomplete { color: var(--accent-text); }
+.outlier-kind--Painnote { color: var(--danger-text); }
 
 /* --- Chart ------------------------------------------------------------- */
 

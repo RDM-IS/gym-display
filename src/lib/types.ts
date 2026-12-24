@@ -29,6 +29,9 @@ export type SessionType =
   // forced SESSION_LABELS to name them.
   | "core"
   | "mobility"
+  // WEEK-PROGRAM (2026-12-23): ad hoc extras, never plan rows.
+  | "post_drive_yoga"
+  | "mobility_core"
   // BW-CIRCUIT (2026-09-29). Swappable onto any day, so it reaches health.plan
   // and migration 049 widens that CHECK. The UNION goes first, as always: adding
   // it here is what breaks the build at SESSION_LABELS until the value is named.
@@ -55,6 +58,8 @@ export interface PlannedExercise {
   target_reps?: number | null;
   target_load_lbs?: number | null;
   duration_sec?: number | null;
+  /** BOTH-SIDES: the hold for ONE side. duration_sec is side, swap, side. */
+  side_sec?: number | null;
   rest_after_sec?: number | null;
   notes?: string | null;
   /** Optional explicit class; otherwise inferred from the name (equipment.ts). */
@@ -68,6 +73,8 @@ export interface PlannedExercise {
   min_rest_sec?: number | null;
   /** Bottom of the rep range; target_reps is the top. */
   rep_low?: number | null;
+  /** RPE for the lift's last set: as many good reps as he has. */
+  last_set_rpe?: number | null;
   /** The same movement on other equipment, offered on Setup. */
   alt?: { name: string; equipment_class: EquipmentClass } | null;
   /** The note of the lift it was swapped from (lib/swap-alt.ts). */
@@ -194,8 +201,20 @@ export interface CircuitSegment {
   rest_between_rounds_sec: number;
 }
 
+export interface PrepStage {
+  name: string;
+  duration_sec: number;
+  /** BOTH-SIDES: the hold for one side, when it has two. */
+  side_sec?: number | null;
+  note?: string;
+}
+
 export interface CircuitBlocks extends BlocksBase {
   type: "circuit";
+  /** PREP-STAGES: the warm-up / cool-down as separate things to do, each with
+   * its own time. The text line stays as the one-line summary. */
+  warmup_stages?: PrepStage[] | null;
+  cooldown_stages?: PrepStage[] | null;
   warmup?: string | null;
   /** With `segments`, this is the largest segment's rounds, kept for older
    * consumers — ignore it when segments are present. */
@@ -207,6 +226,8 @@ export interface CircuitBlocks extends BlocksBase {
   /** FULLBODY-ABC: rests are minimums. Nothing starts by itself, and the next
    * set is held back until the minimum has passed. */
   min_rest?: boolean | null;
+  /** A lighter week: two rounds, no heavier weights, no all-out last set. */
+  light?: boolean | null;
   /** Total rest since the last real set when the paired lift was skipped. */
   unpaired_rest_sec?: number | null;
   /** May be absent — earlier seed plans always carried this, but the
@@ -530,6 +551,11 @@ export interface LogSetIn {
   dnf?: boolean | null;
   /** QUICK-START (artemis 057): a ride or run ladder round's heart-rate target. */
   target_bpm?: number | null;
+  /** LADDER-UNITS (artemis 060): held and target. Pace is seconds per mile. */
+  watts?: number | null;
+  target_watts?: number | null;
+  pace_sec_mi?: number | null;
+  target_pace_sec_mi?: number | null;
 }
 
 /** CARDIO-LOC: what a cardio session runs on, resolved by artemis from the

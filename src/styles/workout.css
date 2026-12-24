@@ -72,7 +72,7 @@
 }
 
 .workout-pane {
-  container-type: inline-size;
+  container-type: size;   /* its box comes from the grid, never its content */
   position: relative;
   min-height: 0;
   display: flex;
@@ -103,28 +103,8 @@
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--accent-text);
 }
-
-/* EXTRA-FIGURES (2026-09-28): the circuit screen's figure, BESIDE the exercise
-   name rather than above it. This pane is full on an iPad in landscape: a
-   stacked figure overflowed .glance-strength at both ends and clipped the tile
-   labels and the timer. Beside the name it costs no vertical space, and an
-   exercise with no drawing renders nothing and looks exactly as it did. */
-.glance-name-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  min-width: 0;
-}
-.glance-thumb {
-  width: 108px;
-  height: 81px;
-  flex: none;
-  opacity: 0.92;
-}
-.glance-thumb svg { display: block; width: 100%; height: 100%; }
 
 .glance-name {
   font-size: clamp(36px, 8.5cqi, 92px);
@@ -200,7 +180,7 @@
   text-transform: uppercase;
 }
 
-.restlog-timer--over .restlog-label { color: var(--accent); }
+.restlog-timer--over .restlog-label { color: var(--accent-text); }
 
 .restlog-time {
   font-size: clamp(48px, 11cqi, 104px);
@@ -222,7 +202,7 @@
   font-size: 22px;
   font-weight: 800;
   background: rgba(0, 0, 0, 0.35);
-  border: 1px solid rgba(109, 213, 140, 0.5);
+  border: 1px solid rgba(181, 211, 198, 0.5);
   border-radius: 16px;
 }
 
@@ -283,18 +263,18 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: rgba(10, 10, 10, 0.94);
+  background: rgba(52, 43, 36, 0.94);
   border-bottom: 1px solid var(--line);
 }
 
-.jmap-toggle:active { background: rgba(255, 209, 102, 0.12); }
+.jmap-toggle:active { background: rgba(184, 161, 217, 0.12); }
 
 .jmap-toggle-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .jmap-toggle-meta {
@@ -304,6 +284,7 @@
 }
 
 .jmap-list {
+  position: relative;   /* the marker is placed inside it */
   list-style: none;
   margin: 0;
   padding: 6px 0;
@@ -321,16 +302,17 @@
 
 .jmap-item:first-child .jmap-section { border-top: none; }
 
-.jmap-section--warmup    { color: #9fd4e0; }
-.jmap-section--circuit   { color: #6dd58c; }
-.jmap-section--intervals { color: #6dd58c; }
-.jmap-section--steady    { color: #9fd4e0; }
-.jmap-section--cooldown  { color: #9fd4e0; }
-.jmap-section--finisher  { color: #ffd166; }
+.jmap-section--warmup    { color: var(--accent-text); }
+.jmap-section--circuit   { color: var(--ok-text); }
+.jmap-section--intervals { color: var(--ok-text); }
+.jmap-section--steady    { color: var(--accent-text); }
+.jmap-section--cooldown  { color: var(--accent-text); }
+.jmap-section--finisher  { color: var(--accent-text); }
 .jmap-section--mobility,
-.jmap-section--walk      { color: #c8b8e0; }
+.jmap-section--walk      { color: var(--accent-text); }
 
 .jmap-row {
+  position: relative;   /* above the marker */
   display: grid;
   grid-template-columns: 1.1em auto minmax(0, 1fr) auto auto;
   align-items: baseline;
@@ -340,21 +322,18 @@
   color: rgba(245, 245, 245, 0.92);
 }
 
-.jmap-row--past { color: rgba(245, 245, 245, 0.35); }
+.jmap-row--past { color: rgba(251, 247, 244, 0.55); }
 
 .jmap-row--current {
-  background: rgba(255, 209, 102, 0.18);
-  border-left: 4px solid var(--accent);
-  padding-left: 12px;
-  color: var(--accent);
+  color: var(--accent-text);
   font-weight: 800;
 }
 
 .jmap-row--current .jmap-dur,
-.jmap-row--current .jmap-round { color: var(--accent); }
+.jmap-row--current .jmap-round { color: var(--accent-text); }
 
 .jmap-row--rest        { font-style: italic; opacity: 0.85; }
-.jmap-row--round-break { font-style: normal; opacity: 1; color: rgba(255, 209, 102, 0.85); }
+.jmap-row--round-break { font-style: normal; opacity: 1; color: rgba(184, 161, 217, 0.85); }
 
 .jmap-arrow { font-weight: 900; font-size: 1.2em; line-height: 1; }
 
@@ -371,10 +350,10 @@
 }
 
 .jmap-round { color: rgba(245, 245, 245, 0.55); font-size: 0.85em; }
-.jmap-check { color: var(--ok); font-weight: 900; }
+.jmap-check { color: var(--ok-text); font-weight: 900; }
 
 .jmap-partial {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.82em;
   font-weight: 700;
 }
@@ -390,7 +369,7 @@
 /* ── GD-DEFER: "Busy — later" ─────────────────────────────────────────── */
 .btn--defer {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .restlog-defer {
   min-height: var(--tap);
@@ -406,7 +385,7 @@
 .jmap-later {
   font-size: 0.8em;
   font-weight: 800;
-  color: var(--accent);
+  color: var(--accent-text);
   border: 1px solid var(--accent);
   border-radius: 999px;
   padding: 0 8px;
@@ -436,7 +415,8 @@
    would move everything above it. Auto margin beats justify-content. */
 .glance-strength {
   width: 100%;
-  margin-bottom: auto;
+  height: 100%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -472,10 +452,10 @@
   /* THE numeral box height — a two-digit number in a REPS-width tile. Every
      tile uses it, whatever it holds, so "—" → "175 lb" arriving late can't
      change the row's height. Capped so portrait can't overgrow. */
-  --num-box: min(calc(var(--inner-std) / (2 * var(--digit-em))), 30vh);
+  --num-box: min(calc(var(--inner-std) / (2 * var(--digit-em))), 24cqh);
 }
 
-/* Lighter green: a translucent white wash over the work tint (#1a5f3a) —
+/* Lighter green: a translucent white wash over the work tint (var(--stage-work)) —
    no new colour. Yellow stays reserved for the current set and Busy. */
 .stile {
   min-width: 0;
@@ -550,32 +530,9 @@
    a 133 px rest timer (0.68, not half). So "half" is computed from what the
    rest timer is at the REST pane width. */
 
-/* Portrait / stacked: the pane is full width in both modes. */
 .glance-time--set {
-  font-size: calc(clamp(72px, 18cqi, 180px) / 2);
+  font-size: clamp(36px, min(9cqi, 15cqh), 90px);
 }
-
-/* Landscape: the rest pane was the set pane less the grid gap (16px) and the
-   map column, minmax(220px, 35%). 100cqi here is the full-width set pane. */
-.workout--set:not(.workout--stacked) .glance-time--set {
-  font-size: calc(clamp(72px, (100cqi - 16px - max(220px, 35cqi)) * 0.18, 180px) / 2);
-}
-
-/* GD-DISTANCE: the journey map steps aside during an active set — in
-   LANDSCAPE only. There it frees ~420 px of width, which the tiles (sized
-   from the pane width) turn into 1.25 in digits instead of 0.77 in. Portrait
-   is deliberately left alone: its pane is already full width, so hiding the
-   collapsed strip would buy no size at all — only a vertical jump of every
-   tile at each set/rest boundary, and no way to open the map mid-set.
-
-   display:none rather than unmounting, so the map keeps its state and
-   re-scrolls to the current step when it returns at rest. One reflow, no
-   animation: the pane width changes in a single frame. */
-.workout--set:not(.workout--stacked) .workout-grid {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-}
-.workout--set:not(.workout--stacked) .jmap { display: none; }
 
 .restlog-note {
   font-size: 17px;
@@ -669,4 +626,12 @@
 .log-noweight { min-height: var(--tap); }
 /* The Log button stays in reach however long the card above it gets. */
 .workout-pane--log .log-save { position: sticky; bottom: 0; z-index: 1; }
-.workout-pane--log .log-save:disabled { background: #6b6560; }   /* solid: the card scrolls under it */
+.workout-pane--log .log-save:disabled { background: #8d8178; }   /* solid: the card scrolls under it */
+/* COACH: the word on the set just logged. */
+.restlog-word { padding: 10px 16px; border-radius: 10px; font-size: 20px; font-weight: 800; text-align: center;
+  background: var(--accent); color: var(--accent-ink, #2A211C); }
+.glance-coach { font-weight: 700; }
+.setup-target { font-weight: 800; color: var(--accent-text); }
+.setup-order { font-size: 20px; }
+/* A short window has room for the numbers and the clock, not the pep talk. */
+@media (max-height: 700px) { .glance-coach { display: none; } }

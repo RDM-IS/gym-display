@@ -1,3 +1,4 @@
+import { heldSec } from "../lib/sides";
 import { useReducer } from "react";
 import Stepper from "../components/Stepper";
 import RpeChips from "../components/RpeChips";
@@ -17,6 +18,7 @@ import {
   type SessionSets,
   type SetEntry,
 } from "../lib/log-state";
+import { GENTLE } from "../lib/gentle";
 import type {
   Blocks,
   Finisher,
@@ -264,6 +266,9 @@ export default function LogPanel({
             onSummaryLogged={onSummaryLogged}
             onFinished={onFinish}
           />
+        ) : GENTLE.has(plan.session_type) ? (
+          // The next screen records it: there is no effort score to give.
+          <button className="log-save log-finish" type="button" onClick={onFinish}>End workout</button>
         ) : (
         <SummaryCard
           state={state}
@@ -305,7 +310,7 @@ function PerSetCard({
     exercise.format,
     exercise.target_load_lbs ?? null,
     exercise.target_reps ?? null,
-    exercise.duration_sec ?? null,
+    heldSec(exercise),
     sessionSets,
     lastHint,
     exercise.load_from != null,

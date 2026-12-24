@@ -69,7 +69,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.st-label--pain { color: var(--danger); }
+.st-label--pain { color: var(--danger-text); }
 .st-facts, .st-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .st-list li { padding: 6px 0; border-bottom: 1px solid var(--line); }
 .st-list li:last-child { border-bottom: 0; }
@@ -89,7 +89,7 @@
   background: rgba(0, 0, 0, 0.3);
   text-align: left;
 }
-.st-tile--today { border-color: var(--accent); background: rgba(255, 209, 102, 0.1); }
+.st-tile--today { border-color: var(--accent); background: rgba(184, 161, 217, 0.1); }
 .st-tile-day { font-size: 14px; font-weight: 700; color: var(--fg-dim); }
 .st-tile-name { font-size: 15px; font-weight: 700; line-height: 1.2; }
 .st-tile-icon { font-size: 22px; font-weight: 900; }
@@ -121,8 +121,8 @@
 .st-topset-load { font-weight: 600; }
 .st-topset-date { font-size: 12px; color: var(--fg-faint); }
 .st-trend { font-size: 22px; font-weight: 900; }
-.st-trend--up { color: var(--ok); }
-.st-trend--down { color: var(--danger); }
+.st-trend--up { color: var(--ok-text); }
+.st-trend--down { color: var(--danger-text); }
 .st-trend--flat { color: var(--fg-dim); }
 
 /* Check-in sparks + strip */
@@ -140,8 +140,8 @@
 .st-strip th { font-weight: 600; color: var(--fg-dim); text-align: left; white-space: nowrap; padding: 2px 6px; }
 .st-strip thead th { text-align: center; font-size: 11px; }
 .st-kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
-.st-kind--sore { color: var(--accent); }
-.st-kind--pain { color: var(--danger); }
+.st-kind--sore { color: var(--accent-text); }
+.st-kind--pain { color: var(--danger-text); }
 .st-cell {
   min-width: 34px;
   height: 30px;
@@ -151,20 +151,20 @@
   background: rgba(255, 255, 255, 0.04);
 }
 /* soreness: amber fill; pain: red fill with a hatched edge */
-.st-cell--sore[data-level="1"] { background: rgba(255, 209, 102, 0.18); }
-.st-cell--sore[data-level="2"] { background: rgba(255, 209, 102, 0.34); }
-.st-cell--sore[data-level="3"] { background: rgba(255, 209, 102, 0.52); color: var(--bg); }
-.st-cell--sore[data-level="4"] { background: rgba(255, 209, 102, 0.72); color: var(--bg); }
-.st-cell--sore[data-level="5"] { background: rgba(255, 209, 102, 0.95); color: var(--bg); }
-.st-cell--pain { box-shadow: inset 0 0 0 2px rgba(247, 139, 139, 0.55); }
-.st-cell--pain[data-level="1"] { background: rgba(247, 139, 139, 0.18); }
-.st-cell--pain[data-level="2"] { background: rgba(247, 139, 139, 0.34); }
-.st-cell--pain[data-level="3"] { background: rgba(247, 139, 139, 0.52); color: var(--bg); }
-.st-cell--pain[data-level="4"] { background: rgba(247, 139, 139, 0.72); color: var(--bg); }
-.st-cell--pain[data-level="5"] { background: rgba(247, 139, 139, 0.95); color: var(--bg); }
+.st-cell--sore[data-level="1"] { background: rgba(184, 161, 217, 0.18); }
+.st-cell--sore[data-level="2"] { background: rgba(184, 161, 217, 0.34); }
+.st-cell--sore[data-level="3"] { background: rgba(184, 161, 217, 0.52); color: var(--ink); }
+.st-cell--sore[data-level="4"] { background: rgba(184, 161, 217, 0.72); color: var(--ink); }
+.st-cell--sore[data-level="5"] { background: rgba(184, 161, 217, 0.95); color: var(--ink); }
+.st-cell--pain { box-shadow: inset 0 0 0 2px rgba(232, 165, 184, 0.55); }
+.st-cell--pain[data-level="1"] { background: rgba(232, 165, 184, 0.18); }
+.st-cell--pain[data-level="2"] { background: rgba(232, 165, 184, 0.34); }
+.st-cell--pain[data-level="3"] { background: rgba(232, 165, 184, 0.52); color: var(--ink); }
+.st-cell--pain[data-level="4"] { background: rgba(232, 165, 184, 0.72); color: var(--ink); }
+.st-cell--pain[data-level="5"] { background: rgba(232, 165, 184, 0.95); color: var(--ink); }
 
-.st-flag--missed { color: var(--danger); }
-.st-flag--pain { color: var(--danger); }
+.st-flag--missed { color: var(--danger-text); }
+.st-flag--pain { color: var(--danger-text); }
 
 .status-previous { min-height: var(--tap); align-self: flex-start; padding: 0 18px; }
 .st-previous-row {
@@ -210,7 +210,7 @@
 
 .tile-facts { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; }
 .tile-facts li { padding: 2px 0; overflow-wrap: anywhere; }
-.tile-facts .ok { color: var(--ok); }
+.tile-facts .ok { color: var(--ok-text); }
 
 /* An unreadable section says so instead of showing a number. Dashed border and
  * plain text, so it cannot be mistaken for data. */
@@ -277,7 +277,8 @@
 
 /* The backticked command in the gate's reason is punctuation on a card, not
  * formatting. */
-.chip {
+/* The gate code only: a bare .chip here restyled every button chip too. */
+code.chip {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.92em;
   padding: 1px 5px;

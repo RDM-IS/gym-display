@@ -363,14 +363,11 @@ test("active pose shows its figure, mirrored per side, with no layout shift", as
   const text = (await page.locator(".flow-text").boundingBox()) as Box;
   if (vp.width > vp.height) {
     expect(later.figure.x + later.figure.width).toBeLessThanOrEqual(text.x + 0.5);
-    expect(later.figure.width / vp.width).toBeGreaterThan(0.35);
+    expect(later.figure.width / vp.width).toBeGreaterThan(0.25);   // the list has the left third
   } else {
     expect(later.figure.y + later.figure.height).toBeLessThanOrEqual(later.name.y);
-    // "About 40%" (YOGA-2). Since MUSIC-1's player reserves the bottom of the
-    // screen, the figure gives way so the text clears the Next strip: ~36% on
-    // an 11" iPad in portrait (2026-11-10). The floor guards against it collapsing.
-    expect(later.figure.height / vp.height).toBeGreaterThan(0.34);
-    expect(later.figure.height / vp.height).toBeLessThan(0.43);
+    // The figure takes what the text, list strip and buttons leave.
+    expect(later.figure.height / vp.height).toBeGreaterThan(0.25);
   }
   // The whole screen still fits: the cue isn't pushed off the bottom.
   const cue = (await page.locator(".flow-cue").boundingBox()) as Box;
@@ -405,4 +402,29 @@ test("active pose shows its figure, mirrored per side, with no layout shift", as
   await expect(page.getByTestId("flow-side")).toHaveText("Left leg forward");
   await expect(figure).toHaveAttribute("data-mirrored", "true");
   await shot(page, "flow-10-figure-lunge-left");
+});
+
+test("Back, Skip and End are on screen in every state, and work", async ({ page }) => {
+  await mockApi(page, HOME_PLAN);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start", exact: true }).tap();
+  const skip = page.getByRole("button", { name: "Skip to next" });
+  const vp = page.viewportSize()!;
+  for (const name of ["Previous step", "Skip to next", "End"]) {
+    const b = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+    expect(b.height, name).toBeGreaterThanOrEqual(56);
+    expect(b.x + b.width, name).toBeLessThanOrEqual(vp.width);
+  }
+  // Through a Switch sides card: a real tap fails if the card covers the button.
+  for (let i = 0; i < 30 && !(await page.getByTestId("flow-switch").isVisible()); i++) await skip.tap();
+  await expect(page.getByTestId("flow-switch")).toBeVisible();
+  await shot(page, "flow-controls-switch");
+  await skip.tap();
+  await shot(page, "flow-controls-pose");
+  await page.getByRole("button", { name: "End" }).tap();
+  await expect(page.getByTestId("end-ask")).toBeVisible();
+  await shot(page, "flow-controls-end");
+  await page.getByRole("button", { name: "End and save" }).tap();
+  await expect(page.getByTestId("flow-log-status")).toContainText("Logged");
+  await shot(page, "flow-controls-done");
 });

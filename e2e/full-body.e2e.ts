@@ -47,6 +47,7 @@ test("Full Body A, start to finish", async ({ page }) => {
   await page.clock.install({ time: new Date("2031-01-06T06:00:00") });
   await mockApi(page, posts);
   await page.goto("/library");
+  await page.getByTestId("library-list").tap();
   await expect(page.getByTestId("quick-strength_fb_a")).toContainText("next");
   await expect(page.getByTestId("quick-strength_full")).toContainText("Circuit A");
   await shot(page, "1-sessions");
@@ -66,6 +67,16 @@ test("Full Body A, start to finish", async ({ page }) => {
   const save = (await page.locator(".log-save").boundingBox())!;
   const bar = (await page.getByTestId("workout-actions").boundingBox())!;
   expect(save.y + save.height).toBeLessThanOrEqual(bar.y + 1);
+  // The effort numbers (how many more) are readable, and so is the one he picks (prep.css used
+  // to restyle every chip in the app).
+  const rpe = page.locator(".rpe-chip", { hasText: /^2$/ });
+  await rpe.tap();
+  const look = await rpe.evaluate((e) => {
+    const c = getComputedStyle(e);
+    return { size: parseFloat(c.fontSize), bg: c.backgroundColor };
+  });
+  expect(look.size).toBeGreaterThanOrEqual(20);
+  expect(look.bg).toBe("rgb(184, 161, 217)");
   await shot(page, "4-recovering");
   await page.getByRole("button", { name: /Log Smith squat set 1/ }).tap();
   await expect.poll(() => posts.length).toBe(1);
@@ -87,6 +98,6 @@ test("Full Body A, start to finish", async ({ page }) => {
   await expect(page.getByText(/17 sets not logged/)).toBeVisible();
   await shot(page, "7-end");
   await page.getByRole("button", { name: "End workout" }).tap();
-  await expect(page.getByTestId("quick-start")).toBeVisible();
+  await expect(page.getByTestId("wheel")).toBeVisible();
   expect(posts.map((p) => p.log_type)).toEqual(["strength_set", "session_summary"]);
 });

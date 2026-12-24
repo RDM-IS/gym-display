@@ -8,6 +8,9 @@ import StatusScreen from "./screens/StatusScreen";
 import FlowScreen from "./screens/FlowScreen";
 import LibraryScreen from "./screens/LibraryScreen";
 import RowCircuitScreen from "./screens/RowCircuitScreen";
+import SprintsScreen from "./screens/SprintsScreen";
+import SteadyScreen from "./screens/SteadyScreen";
+import type { PlanStart } from "./lib/week-program";
 import { plannedRowKind } from "./lib/row-circuit";
 import PrepScreen from "./screens/PrepScreen";
 import { swapAlt } from "./lib/swap-alt";
@@ -79,6 +82,8 @@ export default function App() {
   const [flowRunning, setFlowRunning] = useState(false);
   // ROW-CIRCUIT: the rower circuit runs full-screen, like a flow.
   const [rowRunning, setRowRunning] = useState(false);
+  // WEEK-PROGRAM: what the sprint or steady screen was opened with.
+  const [cardioStart, setCardioStart] = useState<Extract<PlanStart, { type: "sprints" | "steady" }> | null>(null);
   // GD-WEEK: read-only Tomorrow / Week, opened from Setup — never mid-workout.
   const [peek, setPeek] = useState<PeekMode | null>(null);
   const onBarNavigate = useCallback((target: BarTarget) => {
@@ -343,6 +348,17 @@ export default function App() {
     void hydrateWorkoutState(launched, { adhoc: true });
   }, [launched, hydrateWorkoutState]);
 
+  /** WEEK-PROGRAM: the steady screen already asked everything, so its Start is
+   * the start: no second setup page. */
+  const onStartSteady = useCallback((p: Plan) => {
+    void unlockAudio();
+    void acquireWakeLock();
+    onLaunch(p, p.session_type);
+    setHydrated(false);
+    setFlow("workout");
+    void hydrateWorkoutState(p, { adhoc: true });
+  }, [onLaunch, hydrateWorkoutState]);
+
   const onBackToStart = useCallback(() => {
     setFlow("setup");
   }, []);
@@ -357,7 +373,8 @@ export default function App() {
 
   // The workout screen is full-immersive — it carries its own header.
   const immersive = (route === "today" && (flow === "workout" || flowRunning))
-    || ((route === "row" || route === "ladder" || route === "ride" || route === "run") && rowRunning);
+    || ((route === "row" || route === "ladder" || route === "ride" || route === "run"
+        || route === "sprints") && rowRunning);
   const chrome = immersive ? null : (
     <>
       <Nav route={route} onNavigate={(r) => {
@@ -416,6 +433,27 @@ export default function App() {
     );
   }
 
+  // ---- /sprints and /steady (WEEK-PROGRAM) ----
+  if (route === "sprints") {
+    return (
+      <>
+        {chrome}
+        <SprintsScreen plan={cardioStart?.type === "sprints" ? cardioStart : null}
+          onRunningChange={setRowRunning} onExit={() => navigate("library")} />
+      </>
+    );
+  }
+  if (route === "steady") {
+    const s = cardioStart?.type === "steady" ? cardioStart : null;
+    return (
+      <>
+        {chrome}
+        <SteadyScreen minutes={s?.minutes} machine={s?.machine}
+          today={new Date().toLocaleDateString("en-CA")} onStart={onStartSteady} />
+      </>
+    );
+  }
+
   // ---- /row-ladder route (ROW-LADDER) ----
   if (route === "ladder") {
     return (
@@ -436,6 +474,10 @@ export default function App() {
           onOpenRowCircuit={() => navigate("row")}
           onOpenRowLadder={() => navigate("ladder")}
           onOpenLadder={(k) => navigate(k)}
+          onOpenCardio={(s) => {
+            setCardioStart(typeof s === "string" ? null : s);
+            navigate(typeof s === "string" ? s : s.type);
+          }}
           dayOff={isDayOff(plan)}
           status={statusLoad.loading ? null : statusLoad.result}
           onMadeUp={() => {
