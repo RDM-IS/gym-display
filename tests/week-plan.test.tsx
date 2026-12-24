@@ -7,6 +7,7 @@ import { buildTimeline, plannedSec } from "../src/lib/row-circuit";
 import { cleanSprints, DEFAULT_SPRINTS, openingSprints, SHORT_SPRINTS, sprintPrescription, sprintTotalSec,
          steadyPlan } from "../src/lib/sprints";
 import { flattenBlocksToSteps } from "../src/lib/steps";
+import { moveLift } from "../src/lib/week-program";
 import type { LogExerciseIn } from "../src/lib/types";
 
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); localStorage.clear(); });
@@ -155,5 +156,68 @@ describe("one owner for button chips", () => {
     const bare = readdirSync("src/styles").filter((f) =>
       /(^|\n|,)\s*\.chip\s*[,{]/.test(readFileSync(`src/styles/${f}`, "utf8")));
     expect(bare).toEqual(["logger.css"]);
+  });
+});
+
+describe("where he lifts today", () => {
+  const RFD = { key: "richfield", display: "Richfield gym", sessions: [FB("richfield")] };
+  const serve = (week: () => Response) => vi.stubGlobal("fetch", vi.fn(async (u: unknown) => {
+    const url = String(u);
+    if (url.includes("week-program")) return week();
+    if (url.includes("library")) return json({ ...LIB, locations: [...LIB.locations, RFD] });
+    return json({}, 404);
+  }));
+  const friday = (done: boolean) => json({ ...WEEK, days: [{ date: "2031-01-08", is_today: true, items: [
+    { ...item("lift", "Full Body A", { type: "session", session_type: "strength_fb_a", location_key: "richfield" }, done) }] }] });
+
+  it("opens on Richfield for a Wisconsin Friday lift, and lets him change it", async () => {
+    serve(() => friday(false));
+    render(<LibraryScreen onLaunch={() => {}} />);
+    const chip = await screen.findByRole("button", { name: "Change location for this session" });
+    await waitFor(() => expect(chip.textContent).toContain("Richfield gym · today"));
+    expect(screen.getByTestId("wheel").textContent).toContain("Strength");
+    fireEvent.click(chip);
+    fireEvent.click(screen.getByRole("button", { name: "home" }));
+    expect(chip.textContent).toContain("home · this session only");
+  });
+  it("today's lift follows the room he picks", async () => {
+    serve(() => friday(false));
+    const base = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (u, i) =>
+      String(u).includes("strength-next") ? json({ available: true, session_type: "strength_fb_a", label: "A" }) : base(u, i));
+    const onLaunch = vi.fn();
+    render(<LibraryScreen onLaunch={onLaunch} />);
+    const chip = await screen.findByRole("button", { name: "Change location for this session" });
+    await waitFor(() => expect(chip.textContent).toContain("Richfield"));
+    fireEvent.click(chip);
+    fireEvent.click(screen.getByRole("button", { name: "office gym" }));
+    await waitFor(() => expect(screen.getByTestId("wp-lift").textContent).toContain("office gym"));
+    fireEvent.click(screen.getByRole("button", { name: "Start Full Body A" }));
+    expect(onLaunch.mock.calls[0][0].blocks.location_key).toBe("office");
+  });
+  it("a home Monday becomes the next Full Body at the office, and back", () => {
+    const w = { ...WEEK, days: [{ date: "2031-01-08", is_today: true, items: [
+      item("lift", "Bodyweight circuit", { type: "session", session_type: "strength_bw", location_key: "msp_home" })] }] } as never;
+    const room = (key: string, ...t: string[]) => ({ key, display: key, sessions: t.map((x) => ({ session_type: x })) }) as never;
+    const lift = (r: never) => { const m = moveLift(w, r, "strength_fb_b"); return m?.available ? m.days[0].items[0] : null; };
+    expect(lift(room("office", "strength_fb_b", "strength_bw"))!.title).toBe("Full Body B");
+    expect(lift(room("msp_home", "strength_bw"))!.title).toBe("Bodyweight circuit");
+    expect(lift(room("bare"))!.start).toMatchObject({ location_key: "msp_home" });
+  });
+  it("goes back to the day's own room once the lift is done", async () => {
+    serve(() => friday(true));
+    render(<LibraryScreen onLaunch={() => {}} />);
+    await screen.findByTestId("week-plan");
+    expect(screen.getByRole("button", { name: "Change location for this session" }).textContent).toContain("home · today");
+  });
+  it("a failed read says so; a server without the plan says nothing", async () => {
+    serve(() => json({}, 500));
+    render(<LibraryScreen onLaunch={() => {}} />);
+    expect((await screen.findByTestId("week-plan-off")).textContent).toContain("Couldn't load your plan");
+    cleanup();
+    serve(() => json({}, 404));
+    render(<LibraryScreen onLaunch={() => {}} />);
+    await screen.findByTestId("wheel");
+    expect(screen.queryByTestId("week-plan-off")).toBeNull();
   });
 });

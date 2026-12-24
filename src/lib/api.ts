@@ -371,17 +371,16 @@ export async function fetchStrengthNext(): Promise<FetchStrengthNextResult> {
   }
 }
 
-/** WEEK-PROGRAM: this week's plan. Null when the server doesn't have it yet
- * (404) or the read failed: the page then shows no plan rather than a guess. */
+/** WEEK-PROGRAM: this week's plan. Null only when the server doesn't have it
+ * yet (404). A failed read says so: a missing card reads as "nothing today". */
 export async function fetchWeekProgram(): Promise<WeekProgram | null> {
   try {
     const res = await apiFetch("/api/health/week-program");
-    if (!res.ok) return null;
-    const j = (await res.json()) as WeekProgram;
-    return typeof j?.available === "boolean" && (!j.available || Array.isArray(j.days)) ? j : null;
-  } catch {
-    return null;
-  }
+    if (res.status === 404) return null;
+    const j = res.ok ? ((await res.json()) as WeekProgram) : null;
+    if (typeof j?.available === "boolean" && (!j.available || Array.isArray(j.days))) return j;
+  } catch { /* said below */ }
+  return { available: false, reason: "Couldn't load your plan. You can still start any session." };
 }
 
 /** RECOMMEND (artemis knowledge/recommend.py): which Start button to

@@ -637,7 +637,7 @@ function DnfToggle({ dnf, onChange, heldSec, onHeld, targetSec, testId = "rc-dnf
       {dnf && (
         <Stepper label="Held for" unit="s" value={heldSec} step={5} min={0} max={targetSec}
           blankStart={Math.min(60, targetSec)} onChange={onHeld}
-          sub="optional — next time repeats this target" />
+          sub="optional" />
       )}
     </div>
   );

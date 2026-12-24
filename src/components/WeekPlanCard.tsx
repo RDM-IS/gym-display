@@ -1,23 +1,16 @@
-import { useEffect, useState } from "react";
-import { fetchWeekProgram } from "../lib/api";
+import { useState } from "react";
 import { longDay, shortDay, type PlanItem, type PlanStart, type WeekProgram } from "../lib/week-program";
 
 /** WEEK-PROGRAM: what today is, with a Start button, and the week under it.
  * Suggestions: every session below stays startable, and nothing here nags. */
-export default function WeekPlanCard({ canStart, onStart }: {
+export default function WeekPlanCard({ week, canStart, onStart }: {
+  /** null = still loading, or a server that doesn't have the plan yet. */
+  week: WeekProgram | null;
   /** Can this be started from here? (its session is in the library) */
   canStart: (s: PlanStart) => boolean;
   onStart: (s: PlanStart) => void;
 }) {
-  const [week, setWeek] = useState<WeekProgram | null>(null);
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void fetchWeekProgram().then((w) => { if (live) setWeek(w); });
-    return () => { live = false; };
-  }, []);
-
-  // null = still loading, or a server that doesn't have the plan yet.
   if (!week) return null;
   if (!week.available) {
     return <p className="desc dim" data-testid="week-plan-off">{week.reason}</p>;

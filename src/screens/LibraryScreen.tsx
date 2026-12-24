@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchLibrary, fetchRecommend, fetchStrengthNext, postMakeup, type FetchStatusResult,
+import { fetchLibrary, fetchRecommend, fetchStrengthNext, fetchWeekProgram, postMakeup, type FetchStatusResult,
          type Recommendation } from "../lib/api";
 import { ADHOC_PLAN_ID } from "../lib/adhoc";
 import { FULL_BODY_TYPES, STRENGTH_TYPES, strengthLabel } from "../lib/format";
 import Wheel from "../components/Wheel";
 import { buildMenu, type MenuGo } from "../lib/menu";
 import WeekPlanCard from "../components/WeekPlanCard";
-import type { PlanStart } from "../lib/week-program";
+import { liftRoomToday, moveLift, type PlanStart, type WeekProgram } from "../lib/week-program";
 import { counterView, countsTypes } from "../lib/strengthCounter";
 import type { LibraryLocation, LibraryResponse, LibrarySession, Plan } from "../lib/types";
 
@@ -93,6 +93,12 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
     });
     return () => { live = false; };
   }, []);
+  const [week, setWeek] = useState<WeekProgram | null>(null);
+  useEffect(() => {
+    let live = true;
+    void fetchWeekProgram().then((w) => { if (live) setWeek(w); });
+    return () => { live = false; };
+  }, []);
   const [load, setLoad] = useState<Load>({ state: "loading" });
   const [makeup, setMakeup] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
   const [locKey, setLocKey] = useState<string | null>(null);   // null = today's
@@ -108,11 +114,14 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
   }, []);
 
   const lib = load.state === "ok" && load.data.available ? load.data : null;
+  // Today's room: where today's lift is, else where the cycle says he is.
+  const liftRoom = liftRoomToday(week);
+  const todayKey = lib?.locations.some((l) => l.key === liftRoom) ? liftRoom : lib?.today_location_key ?? null;
   const location: LibraryLocation | null = useMemo(() => {
     if (!lib) return null;
-    const key = locKey ?? lib.today_location_key;
+    const key = locKey ?? todayKey;
     return lib.locations.find((l) => l.key === key) ?? null;
-  }, [lib, locKey]);
+  }, [lib, locKey, todayKey]);
 
   if (load.state === "loading") {
     return <div className="screen screen--center"><div className="h2 dim">Loading sessions…</div></div>;
@@ -134,10 +143,12 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
     );
   }
   const data = load.data;
-  const isToday = (locKey ?? data.today_location_key) === data.today_location_key;
+  const isToday = (locKey ?? todayKey) === todayKey;
+  // RECOMMEND is worked out for the cycle's room, so it only speaks for that one.
+  const recHere = isToday && todayKey === data.today_location_key;
 
-  // WEEK-PROGRAM: the plan names the room, so Full Body at the office starts the
-  // office's version whatever room the chip below shows.
+  // WEEK-PROGRAM: the plan names the room, and a room he picks by hand moves
+  // today's lift (moveLift). Each Start opens that room's own version.
   const planned = (s: Extract<PlanStart, { type: "session" }>) =>
     data.locations.find((l) => l.key === s.location_key)?.sessions.find((x) => x.session_type === s.session_type);
   const canStart = (s: PlanStart) =>
@@ -223,7 +234,7 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
               key={l.key}
               type="button"
               className={`chip flag-chip${l.key === location?.key ? " chip--on" : ""}`}
-              onClick={() => { setLocKey(l.key === data.today_location_key ? null : l.key); setPicking(false); }}
+              onClick={() => { setLocKey(l.key === todayKey ? null : l.key); setPicking(false); }}
             >
               {l.display}
             </button>
@@ -238,7 +249,7 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
       {/* WHEEL: the plan beside the picker. Everything below is the same set of
           sessions as a list, one tap away. */}
       <div className="library-top">
-        <WeekPlanCard canStart={canStart} onStart={startPlan} />
+        <WeekPlanCard week={locKey ? moveLift(week, location, nextStrength) : week} canStart={canStart} onStart={startPlan} />
         {location && <Wheel root={buildMenu(location, nextStrength)} onGo={go} />}
       </div>
       <details className="library-all">
@@ -248,7 +259,7 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
           // RECOMMEND: only for TODAY'S room -- a highlight on a room he has
           // picked for this launch only would be a recommendation for a day
           // that isn't happening.
-          rec={isToday && rec?.available ? rec : null}
+          rec={recHere && rec?.available ? rec : null}
           location={location} today={data.today} nextStrength={nextStrength} strengthErr={strengthErr}
           onLaunch={onLaunch} onOpenRowCircuit={onOpenRowCircuit} onOpenRowLadder={onOpenRowLadder}
           onOpenLadder={onOpenLadder} onOpenCardio={onOpenCardio} counts={counts}
@@ -266,8 +277,8 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
             <button
               key={s.session_type}
               type="button"
-              data-recommended={isToday && rec?.available && rec.more?.includes(s.session_type) ? "true" : undefined}
-              className={`btn btn--block library-item${isToday && rec?.available && rec.more?.includes(s.session_type) ? " quick-btn--rec" : ""}`}
+              data-recommended={recHere && rec?.available && rec.more?.includes(s.session_type) ? "true" : undefined}
+              className={`btn btn--block library-item${recHere && rec?.available && rec.more?.includes(s.session_type) ? " quick-btn--rec" : ""}`}
               onClick={() => onLaunch(planFromLibrary(s, data.today), s.session_type)}
             >
               <span className="library-name">{s.display_name}</span>
