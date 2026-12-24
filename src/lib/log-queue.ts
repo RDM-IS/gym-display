@@ -109,6 +109,11 @@ export async function flushQueue(): Promise<void> {
       if (r.status === "ok") {
         noteAdhocResponse(r.data);
         queue.shift();
+        const type = head.body.adhoc_session_type;
+        const planId = r.data.plan_id;
+        if (type && planId != null) {
+          for (const q of queue) if (q.body.adhoc_session_type === type) q.body = attached(q.body, planId);
+        }
       } else if (r.sessionExpired) {
         // Hold everything; the reload after sign-in replays the queue.
         persist();
@@ -133,6 +138,15 @@ export async function flushQueue(): Promise<void> {
   }
 }
 
+/** The write that decides which plan row a started session belongs to, while its
+ * reply is on the way. Resolves to that row, or null when there is none. */
+let deciding: Promise<number | null> | null = null;
+
+const attached = (body: LogExerciseIn, planId: number): LogExerciseIn => {
+  const { adhoc_session_type: _type, ...rest } = body;
+  return { ...rest, plan_id: planId };
+};
+
 /** Write one log body. Resolves "ok" when the server accepted it, "queued"
  * when it will be retried in the background, "error" when rejected outright. */
 export async function submitLog(
@@ -140,6 +154,24 @@ export async function submitLog(
   opts: { keepalive?: boolean } = {},
 ): Promise<SubmitResult> {
   body = applyAdhoc(body);
+  if (body.adhoc_session_type) {
+    // Only the first write is attached to today's row; the rest must name it.
+    // Leaving the app can't wait: the page may not be there for the reply.
+    if (deciding && !opts.keepalive) {
+      const planId = await deciding;
+      if (planId !== null) body = attached(body, planId);
+    } else if (!deciding) {
+      const sending = send(body, opts);
+      const mine = sending.then((r) => (r.status === "ok" ? r.data.plan_id ?? null : null), () => null);
+      deciding = mine;
+      void mine.then(() => { if (deciding === mine) deciding = null; });
+      return sending;
+    }
+  }
+  return send(body, opts);
+}
+
+async function send(body: LogExerciseIn, opts: { keepalive?: boolean }): Promise<SubmitResult> {
   if (queue.length > 0 || isSessionExpired()) {
     enqueue(body);
     void flushQueue();
@@ -167,6 +199,7 @@ export function _resetQueueForTests(): void {
   queue = [];
   failed = 0;
   flushing = false;
+  deciding = null;
   listeners.clear();
   try {
     sessionStorage.removeItem(STORAGE_KEY);

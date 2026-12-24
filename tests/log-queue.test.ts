@@ -11,6 +11,7 @@ import {
   submitLog,
   subscribeQueue,
 } from "../src/lib/log-queue";
+import { endAdhoc, startAdhoc } from "../src/lib/adhoc";
 import type { LogExerciseIn, LogResponse } from "../src/lib/types";
 
 const mockPost = vi.mocked(postLog);
@@ -97,5 +98,46 @@ describe("submitLog", () => {
     expect(queueState().pending).toBe(1);
     await vi.advanceTimersByTimeAsync(0);
     expect(queueState().pending).toBe(0);
+  });
+});
+
+// The server attaches only the FIRST write of a started session to today's open
+// plan row, and names it in the reply. Everything else must use that row.
+describe("a started session never splits", () => {
+  const move = { plan_id: 0, exercise: "Cat-cow", log_type: "strength_set", sets: [{ set_num: 1 }] } as LogExerciseIn;
+  const end = { plan_id: 0, log_type: "session_summary", notes: "mobility: 1 of 2 moves done, 0 min", sets: [{}] } as LogExerciseIn;
+  const ATTACHED = { status: "ok" as const, data: { plan_id: 77, inserted: 1, rows: [] } as LogResponse };
+  const sent = () => mockPost.mock.calls.map(([b]) => [b.log_type, b.plan_id ?? null, b.adhoc_session_type ?? null]);
+  beforeEach(() => startAdhoc("mobility"));
+  afterEach(() => endAdhoc());
+
+  it("the summary waits for the first move's reply, even after he has left the screen", async () => {
+    let reply!: (r: typeof ATTACHED) => void;
+    mockPost.mockImplementationOnce(() => new Promise((r) => { reply = r; })).mockResolvedValue(ATTACHED);
+    const a = submitLog(move);
+    const b = submitLog(end);
+    endAdhoc();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    reply(ATTACHED);
+    await Promise.all([a, b]);
+    expect(sent()).toEqual([["strength_set", null, "mobility"], ["session_summary", 77, null]]);
+  });
+
+  it("the same when both were queued offline", async () => {
+    mockPost.mockResolvedValueOnce(OFFLINE).mockResolvedValue(ATTACHED);
+    const a = submitLog(move);
+    const b = submitLog(end);
+    expect([(await a).status, (await b).status]).toEqual(["queued", "queued"]);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(queueState().pending).toBe(0);
+    expect(sent().slice(1)).toEqual([["strength_set", null, "mobility"], ["session_summary", 77, null]]);
+  });
+
+  it("a write sent as he leaves the app does not wait", async () => {
+    mockPost.mockImplementationOnce(() => new Promise(() => {})).mockResolvedValue(ATTACHED);
+    void submitLog(move);
+    await submitLog(end, { keepalive: true });
+    expect(mockPost).toHaveBeenCalledTimes(2);
   });
 });
