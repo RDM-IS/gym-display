@@ -38,6 +38,10 @@ export interface TimerState {
   workout_started_at_ms: number | null;
   step_started_at_ms: number | null;
   paused_at_ms: number | null;
+  /** FULLBODY-ABC: this rest's length when the lift before it was skipped. */
+  rest_override_sec: number | null;
+  /** When the last set he actually did ended. */
+  last_set_at_ms: number | null;
 }
 
 export type TimerAction =
@@ -48,6 +52,9 @@ export type TimerAction =
   | { type: "RESTART_STEP"; now_ms: number }
   | { type: "PREV_STEP"; now_ms: number }
   | { type: "NEXT_STEP"; now_ms: number }
+  /** Leave this set undone. The rest that follows is `unpaired_sec` counted from
+   * the last set he did, since the pair no longer rests one muscle for him. */
+  | { type: "SKIP_SET"; now_ms: number; unpaired_sec: number }
   | { type: "RESTART_WORKOUT"; now_ms: number }
   /** GD-RESUME: put the cursor on a resumed workout's first unlogged set. */
   | { type: "JUMP"; cursor: Cursor; now_ms: number }
@@ -79,7 +86,14 @@ export function initTimer(session: FlatSession): TimerState {
     workout_started_at_ms: null,
     step_started_at_ms: null,
     paused_at_ms: null,
+    rest_override_sec: null,
+    last_set_at_ms: null,
   };
+}
+
+/** Planned length of the current step, or the skipped-lift rest in its place. */
+function currentDurationSec(state: TimerState): number {
+  return state.rest_override_sec ?? state.steps[state.cursor.stepIndex]?.duration_sec ?? 0;
 }
 
 function effectiveNow(state: TimerState, now_ms: number): number {
@@ -103,6 +117,29 @@ function restored(state: TimerState): Pick<TimerState, "steps" | "blocks" | "def
 }
 
 export function timerReducer(state: TimerState, action: TimerAction): TimerState {
+  if (action.type === "SKIP_SET") {
+    const moved = reduce(state, { type: "NEXT_STEP", now_ms: action.now_ms });
+    const at = moved.steps[moved.cursor.stepIndex];
+    if (moved === state || moved.status === "done" || !at?.minRest) return moved;
+    const since = state.last_set_at_ms === null ? Infinity : (action.now_ms - state.last_set_at_ms) / 1000;
+    return { ...moved, last_set_at_ms: state.last_set_at_ms,
+             rest_override_sec: Math.max(0, action.unpaired_sec - since) };
+  }
+  const next = reduce(state, action);
+  if (next.cursor === state.cursor) {
+    // Restarting the workout from its first step forgets the last set too.
+    return action.type === "RESTART_WORKOUT" ? { ...next, rest_override_sec: null, last_set_at_ms: null } : next;
+  }
+  const left = state.steps[state.cursor.stepIndex];
+  const didSet = left?.kind === "exercise" && (action.type === "NEXT_STEP" || action.type === "TICK");
+  return {
+    ...next,
+    rest_override_sec: null,
+    last_set_at_ms: didSet ? action.now_ms : action.type === "RESTART_WORKOUT" ? null : next.last_set_at_ms,
+  };
+}
+
+function reduce(state: TimerState, action: Exclude<TimerAction, { type: "SKIP_SET" }>): TimerState {
   switch (action.type) {
     case "START": {
       if (state.status !== "idle") return state;
@@ -128,7 +165,7 @@ export function timerReducer(state: TimerState, action: TimerAction): TimerState
       while (true) {
         const cur = s.steps[cursor.stepIndex];
         if (!cur) break;
-        const dur_ms = cur.duration_sec * 1000;
+        const dur_ms = (cursor === state.cursor ? currentDurationSec(state) : cur.duration_sec) * 1000;
         if (action.now_ms - stepStart < dur_ms) break;
         // Strength sets and their logging rests wait for the user.
         if (cur.holdAtEnd) break;
@@ -165,6 +202,7 @@ export function timerReducer(state: TimerState, action: TimerAction): TimerState
           state.workout_started_at_ms !== null
             ? state.workout_started_at_ms + shift
             : action.now_ms,
+        last_set_at_ms: state.last_set_at_ms !== null ? state.last_set_at_ms + shift : null,
         paused_at_ms: null,
       };
     }
@@ -289,7 +327,7 @@ export function selectRemainingSec(state: TimerState, now_ms: number): number {
   const cur = state.steps[state.cursor.stepIndex];
   if (!cur || state.step_started_at_ms === null) return 0;
   const t = effectiveNow(state, now_ms);
-  return Math.max(0, cur.duration_sec - (t - state.step_started_at_ms) / 1000);
+  return Math.max(0, currentDurationSec(state) - (t - state.step_started_at_ms) / 1000);
 }
 
 export function selectElapsedSec(state: TimerState, now_ms: number): number {

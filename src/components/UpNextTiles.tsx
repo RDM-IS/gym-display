@@ -1,5 +1,6 @@
 import StrengthTiles from "./StrengthTiles";
 import { lastShownFor, type SessionSets } from "../lib/log-state";
+import { hasNoLoad } from "../lib/weight-step";
 import type { LastLoggedEntry, Plan, PlannedExercise } from "../lib/types";
 
 // GD-REST-TILES (Ryan, 2026-09-23) — the rest screen's upper right.
@@ -34,6 +35,7 @@ export default function UpNextTiles({
       <div className="upnext-name" data-testid="upnext-name">Next: {exercise.name}</div>
       <StrengthTiles
         compact
+        noLoad={hasNoLoad(exercise, plan.blocks?.load_config)}
         reps={exercise.format === "reps" ? exercise.target_reps ?? null : null}
         cap={cap}
         last={shown?.entry ?? null}

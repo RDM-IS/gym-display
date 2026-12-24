@@ -120,7 +120,7 @@ describe("DoneScreen on a cardio row", () => {
 
   it("offers no summary-only finish", () => {
     renderDone(Z2);
-    expect(screen.queryByRole("button", { name: /save session summary/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /end workout/i })).toBeNull();
     const btn = screen.getByRole("button", { name: /finish cardio/i }) as HTMLButtonElement;
     expect(btn.disabled).toBe(true);           // minutes pre-filled; effort still owed
     expect(screen.getByText(/pick an effort/i)).toBeDefined();
@@ -151,7 +151,7 @@ describe("DoneScreen on a cardio row", () => {
   it("falls back to the plain summary once the block is logged", () => {
     renderDone(Z2, { server: { "Zone 2 Cardio": 1 } });
     expect(screen.queryByRole("button", { name: /finish cardio/i })).toBeNull();
-    expect(screen.getByRole("button", { name: /save session summary/i })).toBeDefined();
+    expect(screen.getByRole("button", { name: /end workout/i })).toBeDefined();
   });
 
   it("leaves strength rows alone", () => {

@@ -14,6 +14,7 @@ import { dedupe, displayTitle, formatEstimate, formatPlanDate } from "../lib/for
 import { easyZoneText, extraLabel, workZoneText } from "../lib/zones";
 import { adjustmentOf, exerciseSets, exerciseTags } from "../lib/adjustment";
 import { segmentRounds, segmentsInUse } from "../lib/segments";
+import { setupReminder } from "../lib/set-notes";
 import AdjustmentBanner from "../components/AdjustmentBanner";
 import BottomBar from "../components/BottomBar";
 import type { BarTarget } from "../lib/bottom-bar";
@@ -23,9 +24,11 @@ interface Props {
   interrupted: boolean;
   onStart: () => void;
   onNavigate?: (target: BarTarget) => void;
+  /** FULLBODY-ABC: swap a lift for its listed alternative. */
+  onSwap?: (name: string) => void;
 }
 
-export default function SetupScreen({ plan, interrupted, onStart, onNavigate }: Props) {
+export default function SetupScreen({ plan, interrupted, onStart, onNavigate, onSwap }: Props) {
   const equipment = dedupe(plan.blocks?.equipment ?? undefined);
   const setupNotes = dedupe(plan.blocks?.setup_notes ?? undefined);
 
@@ -62,7 +65,7 @@ export default function SetupScreen({ plan, interrupted, onStart, onNavigate }: 
           </Section>
         )}
 
-        <BlockDetail blocks={plan.blocks} sessionRpe={plan.blocks?.rpe_cap ?? null} />
+        <BlockDetail blocks={plan.blocks} sessionRpe={plan.blocks?.rpe_cap ?? null} onSwap={onSwap} />
         {plan.blocks?.mobility_min ? (
           <Section title={`Mobility — ${plan.blocks.mobility_min} min`}>
             <div className="list">{(plan.blocks.mobility_focus ?? []).join(", ") || "general"}</div>
@@ -88,11 +91,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function BlockDetail({ blocks, sessionRpe }: { blocks: Plan["blocks"]; sessionRpe: number | null }) {
+type OnSwap = ((name: string) => void) | undefined;
+
+function BlockDetail({ blocks, sessionRpe, onSwap }: {
+  blocks: Plan["blocks"]; sessionRpe: number | null; onSwap: OnSwap;
+}) {
   if (!blocks) return null;
   return (
     <>
-      <TypeDetail blocks={blocks} sessionRpe={sessionRpe} />
+      <TypeDetail blocks={blocks} sessionRpe={sessionRpe} onSwap={onSwap} />
       {/* PROGRAM-2: the extra rides on every block type, so it renders outside
           the switch rather than being repeated in each branch. */}
       <SuggestedExtra k={blocks.suggested_extra} />
@@ -100,11 +107,13 @@ function BlockDetail({ blocks, sessionRpe }: { blocks: Plan["blocks"]; sessionRp
   );
 }
 
-function TypeDetail({ blocks, sessionRpe }: { blocks: NonNullable<Plan["blocks"]>; sessionRpe: number | null }) {
+function TypeDetail({ blocks, sessionRpe, onSwap }: {
+  blocks: NonNullable<Plan["blocks"]>; sessionRpe: number | null; onSwap: OnSwap;
+}) {
   switch (blocks.type) {
     // A rest day never reaches Setup — App renders RestDayScreen for it.
     case "rest":      return null;
-    case "circuit":   return <CircuitDetail b={blocks} sessionRpe={sessionRpe} />;
+    case "circuit":   return <CircuitDetail b={blocks} sessionRpe={sessionRpe} onSwap={onSwap} />;
     case "intervals": return <IntervalsDetail b={blocks} />;
     case "steady":    return <SteadyDetail b={blocks} />;
     case "mobility":  return <MobilityDetail b={blocks} />;
@@ -118,7 +127,7 @@ function TypeDetail({ blocks, sessionRpe }: { blocks: NonNullable<Plan["blocks"]
 function exerciseLine(ex: PlannedExercise): string {
   const target =
     ex.format === "reps"
-      ? `${ex.target_reps ?? "?"} reps`
+      ? `${ex.rep_low != null ? `${ex.rep_low}–` : ""}${ex.target_reps ?? "?"} reps`
       : `${ex.duration_sec ?? "?"} sec`;
   const load =
     ex.target_load_lbs != null && ex.format === "reps"
@@ -127,8 +136,8 @@ function exerciseLine(ex: PlannedExercise): string {
   return `${target}${load}`;
 }
 
-function ExerciseList({ exercises, rounds, sessionRpe }: {
-  exercises: PlannedExercise[]; rounds: number; sessionRpe: number | null;
+function ExerciseList({ exercises, rounds, sessionRpe, onSwap }: {
+  exercises: PlannedExercise[]; rounds: number; sessionRpe: number | null; onSwap?: OnSwap;
 }) {
   return (
     <ul className="list">
@@ -142,6 +151,15 @@ function ExerciseList({ exercises, rounds, sessionRpe }: {
             {sets !== rounds ? `${sets} set${sets === 1 ? "" : "s"} × ` : ""}
             {exerciseLine(ex)}
             {tags.length > 0 && <span className="exercise-tags"> · {tags.join(" · ")}</span>}
+            {ex.min_rest_sec != null && setupReminder(ex.notes) && (
+              <span className="dim"> · {setupReminder(ex.notes)}</span>
+            )}
+            {onSwap && ex.alt && (
+              <button type="button" className="btn setup-swap" onClick={() => onSwap(ex.name)}
+                      aria-label={`Use ${ex.alt.name} instead of ${ex.name}`}>
+                Use {ex.alt.name}
+              </button>
+            )}
           </li>
         );
       })}
@@ -149,7 +167,9 @@ function ExerciseList({ exercises, rounds, sessionRpe }: {
   );
 }
 
-function CircuitDetail({ b, sessionRpe }: { b: CircuitBlocks; sessionRpe: number | null }) {
+function CircuitDetail({ b, sessionRpe, onSwap }: {
+  b: CircuitBlocks; sessionRpe: number | null; onSwap: OnSwap;
+}) {
   const exercises = Array.isArray(b.exercises) ? b.exercises : [];
   const rounds = b.rounds ?? 1;
   const segments = segmentsInUse(b);
@@ -177,7 +197,7 @@ function CircuitDetail({ b, sessionRpe }: { b: CircuitBlocks; sessionRpe: number
           if (list.length === 0) return null;
           return (
             <Section key={k} title={`${seg.title} — ${segRounds} round${segRounds === 1 ? "" : "s"}`}>
-              <ExerciseList exercises={list} rounds={segRounds} sessionRpe={sessionRpe} />
+              <ExerciseList exercises={list} rounds={segRounds} sessionRpe={sessionRpe} onSwap={onSwap} />
             </Section>
           );
         })

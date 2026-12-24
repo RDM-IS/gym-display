@@ -258,6 +258,7 @@ test("physical size at 20 ft: the numbers, measured", async ({ page }) => {
 
 /** Every slot of the bottom row, as "label@x0-x1" (empty slot = "·"). */
 async function row(page: Page) {
+  await page.waitForTimeout(300);   // let the tapped button finish its press animation
   return page.evaluate(() => [...document.querySelectorAll(".workout-controls > *")].map((e) => {
     const b = e.getBoundingClientRect();
     return { label: (e.textContent || "").trim() || "·", x0: Math.round(b.x), x1: Math.round(b.x + b.width),

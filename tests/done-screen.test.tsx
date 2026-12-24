@@ -65,6 +65,7 @@ interface DoneOpts {
   lastLogged?: Record<string, LastLoggedEntry>;
   hasSummary?: boolean;
   onLoggedSet?: (name: string, set: SetEntry) => void;
+  onBack?: () => void;
 }
 
 function renderDone(opts: DoneOpts = {}) {
@@ -78,7 +79,7 @@ function renderDone(opts: DoneOpts = {}) {
       hasSummary={opts.hasSummary ?? false}
       onLoggedSet={opts.onLoggedSet ?? (() => {})}
       onSummaryLogged={() => {}}
-      onBack={() => {}}
+      onBack={opts.onBack ?? (() => {})}
     />
   );
 }
@@ -95,7 +96,9 @@ describe("DoneScreen unlogged-set catch-all", () => {
   it("shows zero unlogged when sessionSets is empty (everything to do)", () => {
     renderDone();
     // 3 rounds × 2 exercises = 6 unlogged sets
-    expect(screen.getByText(/6 sets still need to be logged/i)).toBeDefined();
+    expect(screen.getByText(/6 sets not logged/i)).toBeDefined();
+    expect(screen.queryAllByTestId("inline-logger")).toHaveLength(0);   // not in the way
+    fireEvent.click(screen.getByTestId("add-unlogged"));
     expect(screen.getAllByTestId("inline-logger")).toHaveLength(6);
   });
 
@@ -109,7 +112,7 @@ describe("DoneScreen unlogged-set catch-all", () => {
       },
     });
     // Remaining: Goblet set 3 + Plank sets 1,2,3 = 4
-    expect(screen.getByText(/4 sets still need to be logged/i)).toBeDefined();
+    expect(screen.getByText(/4 sets not logged/i)).toBeDefined();
   });
 
   it("catches the final-round last-exercise gap (Plank set 3)", () => {
@@ -123,35 +126,34 @@ describe("DoneScreen unlogged-set catch-all", () => {
         })),
       },
     });
-    expect(screen.getByText(/1 set still needs to be logged/i)).toBeDefined();
+    expect(screen.getByText(/1 set not logged/i)).toBeDefined();
+    fireEvent.click(screen.getByTestId("add-unlogged"));
     expect(screen.getByText(/Plank/i)).toBeDefined();
     expect(screen.getByText(/Set 3 of 3/i)).toBeDefined();
   });
 
-  it("Skip-set button POSTs a single is_skipped=true row with the right set_num", async () => {
-    const logged: SetEntry[] = [];
-    renderDone({
-      sessionSets: {
-        "Goblet squat": Array.from({ length: 3 }, (_, i) => ({
-          set_num: i + 1, weight_lbs: 35, reps_done: 10, rpe_actual: 7,
-        })),
-        "Plank": Array.from({ length: 2 }, (_, i) => ({
-          set_num: i + 1, weight_lbs: null, reps_done: null, rpe_actual: 7,
-        })),
-      },
-      onLoggedSet: (_, set) => logged.push(set),
-    });
-    fireEvent.click(screen.getByRole("button", { name: /mark plank set 3 as skipped/i }));
-    await waitFor(() => expect(posted.length).toBe(1));
-    expect(posted[0].sets[0].is_skipped).toBe(true);
-    expect(posted[0].sets[0].set_num).toBe(3);
-    expect(posted[0].exercise).toBe("Plank");
-    // Parent's sessionSets gets the skip entry so the slot is counted resolved.
-    expect(logged).toHaveLength(1);
-    expect(logged[0].set_num).toBe(3);
+  const ONE = { "Goblet squat": [{ set_num: 1, weight_lbs: 900, reps_done: 10, rpe_actual: 7 }] };
+
+  it("End workout is one tap: one summary, and the unlogged sets write nothing", async () => {
+    const onBack = vi.fn();
+    renderDone({ sessionSets: ONE, onBack });
+    fireEvent.click(screen.getByRole("button", { name: "End workout" }));
+    await waitFor(() => expect(onBack).toHaveBeenCalledTimes(1));
+    expect(posted).toHaveLength(1);
+    expect(posted[0].log_type).toBe("session_summary");
+    expect(screen.queryByRole("button", { name: /skip/i })).toBeNull();
   });
 
-  it("shows 'Almost done' while sets remain; 'Workout Complete' once all logged + summary", () => {
+  it("a strength session with nothing in it saves nothing", async () => {
+    const onBack = vi.fn();
+    renderDone({ onBack });
+    expect(screen.getByTestId("nothing-logged")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "End workout" }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(posted).toHaveLength(0);
+  });
+
+  it("'Workout Complete' appears once the session is recorded", () => {
     const all3 = Array.from({ length: 3 }, (_, i) => ({
       set_num: i + 1, weight_lbs: 35, reps_done: 10, rpe_actual: 7,
     }));
@@ -159,7 +161,7 @@ describe("DoneScreen unlogged-set catch-all", () => {
       sessionSets: { "Goblet squat": all3, "Plank": all3 },
       hasSummary: false,
     });
-    expect(screen.getByText("Almost done")).toBeDefined();
+    expect(screen.getByText("Nice work")).toBeDefined();
     rerender(
       <DoneScreen
         plan={CIRCUIT_PLAN}

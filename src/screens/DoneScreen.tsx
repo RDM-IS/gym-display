@@ -1,9 +1,10 @@
-import { useMemo, useReducer } from "react";
+import { useMemo, useReducer, useState } from "react";
 import InlineExerciseLogger from "../components/InlineExerciseLogger";
 import CardioFinishCard from "../components/CardioFinishCard";
 import { cardioExerciseName, isCardioPlan } from "../lib/cardio-finish";
 import RpeChips from "../components/RpeChips";
 import NotesField from "../components/NotesField";
+import { STRENGTH_TYPES } from "../lib/format";
 import { submitLog } from "../lib/log-queue";
 import { formatMMSS } from "../lib/timer";
 import {
@@ -82,44 +83,22 @@ export default function DoneScreen({
     [plan, sessionSets, serverLoggedCount],
   );
 
+  const [adding, setAdding] = useState(false);
+  const anyLogged = Object.values(sessionSets).some((a) => a.length > 0)
+    || Object.values(serverLoggedCount).some((n) => n > 0);
   const allLogged = unlogged.length === 0;
-  const fullyComplete = allLogged && hasSummary;
 
   return (
     <div className="screen screen--scroll done-screen">
       <header className="done-header">
-        <div className="h1">{fullyComplete ? "Workout Complete" : "Almost done"}</div>
+        <div className="h1">{hasSummary ? "Workout Complete" : "Nice work"}</div>
         <div className="done-elapsed mono">{formatMMSS(total_elapsed_sec)}</div>
         <div className="done-meta">
           {allLogged
-            ? hasSummary
-              ? "All sets logged. Session summary recorded."
-              : "All sets logged. Add an overall RPE below to finish."
-            : unlogged.length === 1
-            ? "1 set still needs to be logged."
-            : `${unlogged.length} sets still need to be logged.`}
+            ? "All sets logged."
+            : `${unlogged.length} ${unlogged.length === 1 ? "set" : "sets"} not logged. That's fine to leave.`}
         </div>
       </header>
-
-      {!allLogged && (
-        <section className="done-section">
-          <h2 className="section-title">Unlogged sets ({unlogged.length})</h2>
-          <div className="done-unlogged-grid">
-            {unlogged.map((slot) => (
-              <UnloggedSlotCard
-                key={`${slot.exercise.name}#${slot.set_num}`}
-                slot={slot}
-                plan_id={plan.plan_id}
-                week_num={plan.week_num}
-                loadConfig={plan.blocks?.load_config}
-                sessionSets={sessionSets}
-                lastLogged={lastLogged[slot.exercise.name] ?? null}
-                onLoggedSet={onLoggedSet}
-              />
-            ))}
-          </div>
-        </section>
-      )}
 
       <section className="done-section">
         <h2 className="section-title">Session summary</h2>
@@ -132,9 +111,34 @@ export default function DoneScreen({
             onSummaryLogged={onSummaryLogged}
           />
         ) : (
-          <SummaryCard plan_id={plan.plan_id} hasSummary={hasSummary} onSummaryLogged={onSummaryLogged} />
+          <SummaryCard plan_id={plan.plan_id} hasSummary={hasSummary}
+            countsAlone={anyLogged || !STRENGTH_TYPES.has(plan.session_type)}
+            onSummaryLogged={onSummaryLogged} onEnd={onBack} />
         )}
       </section>
+
+      {!allLogged && (
+        <section className="done-section">
+          <button type="button" className="btn btn--block" aria-expanded={adding} data-testid="add-unlogged"
+                  onClick={() => setAdding((v) => !v)}>
+            {adding ? "Hide" : "Add"} the {unlogged.length} unlogged {unlogged.length === 1 ? "set" : "sets"}
+          </button>
+          {adding && <div className="done-unlogged-grid">
+            {unlogged.map((slot) => (
+              <UnloggedSlotCard
+                key={`${slot.exercise.name}#${slot.set_num}`}
+                slot={slot}
+                plan_id={plan.plan_id}
+                week_num={plan.week_num}
+                loadConfig={plan.blocks?.load_config}
+                sessionSets={sessionSets}
+                lastLogged={lastLogged[slot.exercise.name] ?? null}
+                onLoggedSet={onLoggedSet}
+              />
+            ))}
+          </div>}
+        </section>
+      )}
 
       <footer className="done-footer">
         <button type="button" className="btn btn--ghost btn--block" onClick={onBack}>
@@ -145,8 +149,8 @@ export default function DoneScreen({
   );
 }
 
-// One card per unlogged set: a logger + a Skip-set button. Skip writes a
-// session_log row with is_skipped=true (no fake metrics).
+// One card per unlogged set. A set he leaves alone writes nothing at all: rows
+// marked "skipped" used to come back as his last session (2026-12-23).
 function UnloggedSlotCard({
   slot,
   plan_id,
@@ -177,31 +181,6 @@ function UnloggedSlotCard({
     slot.exercise.load_from != null,
   );
 
-  async function skip() {
-    const body: LogExerciseIn = {
-      plan_id,
-      exercise: slot.exercise.name,
-      log_type: "strength_set",
-      sets: [{
-        set_num: slot.set_num,
-        reps_done: null,
-        weight_lbs: null,
-        rpe_actual: null,
-        is_skipped: true,
-      }],
-      notes: slot.is_finisher ? "finisher · skipped on Done screen" : "skipped on Done screen",
-    };
-    const r = await submitLog(body);
-    if (r.status !== "error") {
-      onLoggedSet(slot.exercise.name, {
-        set_num: slot.set_num,
-        weight_lbs: null,
-        reps_done: null,
-        rpe_actual: null,
-      });
-    }
-  }
-
   return (
     <div className="done-unlogged-cell">
       <InlineExerciseLogger
@@ -218,14 +197,6 @@ function UnloggedSlotCard({
         isFinisher={slot.is_finisher}
         onLoggedSet={onLoggedSet}
       />
-      <button
-        type="button"
-        className="btn btn--ghost"
-        onClick={skip}
-        aria-label={`Mark ${slot.exercise.name} set ${slot.set_num} as skipped`}
-      >
-        Skip set {slot.set_num}
-      </button>
     </div>
   );
 }
@@ -254,19 +225,29 @@ function summaryReducer(s: SummaryState, a: SummaryAction): SummaryState {
   }
 }
 
+/** One button ends the workout. It records the session if there is anything to
+ * record. A strength session with no set, no RPE and no note writes nothing: it
+ * would count as a strength day. Other sessions are recorded by finishing. */
 function SummaryCard({
   plan_id,
   hasSummary,
+  countsAlone,
   onSummaryLogged,
+  onEnd,
 }: {
   plan_id: number;
   hasSummary: boolean;
+  countsAlone: boolean;
   onSummaryLogged: () => void;
+  onEnd: () => void;
 }) {
   const [s, dispatch] = useReducer(summaryReducer, { rpe: null, notes: "", status: "idle", error: null });
   const isDone = hasSummary || s.status === "ok";
 
+  const nothing = !countsAlone && s.rpe == null && !s.notes.trim();
+
   async function save() {
+    if (isDone || nothing) { onEnd(); return; }
     dispatch({ type: "save_start" });
     const body: LogExerciseIn = {
       plan_id,
@@ -281,6 +262,7 @@ function SummaryCard({
     }
     dispatch({ type: "save_ok" });
     onSummaryLogged();
+    onEnd();
   }
 
   return (
@@ -297,15 +279,15 @@ function SummaryCard({
         onChange={(v) => dispatch({ type: "set_rpe", v })}
       />
       <NotesField value={s.notes} onChange={(v) => dispatch({ type: "set_notes", v })} disabled={isDone} />
+      {nothing && !isDone && <p className="desc dim" data-testid="nothing-logged">Nothing logged, so nothing will be saved.</p>}
       {s.status === "error" && s.error && <div className="log-error">{s.error}</div>}
       <button
         type="button"
         className="log-save log-finish"
         onClick={save}
-        disabled={isDone || s.status === "saving"}
-        aria-label="Save session summary"
+        disabled={s.status === "saving"}
       >
-        {isDone ? "Summary recorded ✓" : s.status === "saving" ? "Saving…" : "Save summary"}
+        {s.status === "saving" ? "Saving…" : "End workout"}
       </button>
     </div>
   );

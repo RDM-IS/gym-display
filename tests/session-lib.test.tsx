@@ -285,6 +285,22 @@ describe("Quick start (QUICK-START)", () => {
     }
   });
 
+  it("Full Body A, B and C are all there, with the next one marked", async () => {
+    const lib = { ...QLIB, locations: [{ key: "office", display: "office gym", sessions: [
+      STRENGTH("strength_fb_a"), STRENGTH("strength_fb_b"), STRENGTH("strength_fb_c"), STRENGTH("strength_full")] }] };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(
+      String(url).includes("strength-next") ? { available: true, session_type: "strength_fb_b", after: "strength_fb_a" } : lib),
+      { status: 200, headers: { "Content-Type": "application/json" } })));
+    const onLaunch = vi.fn();
+    render(<LibraryScreen onLaunch={onLaunch} />);
+    await waitFor(() => expect(screen.getByTestId("quick-strength_fb_b").textContent).toContain("next"));
+    expect(screen.getByTestId("quick-strength_fb_a").textContent).not.toContain("next");
+    expect(screen.getByTestId("quick-strength_full").textContent).toContain("Circuit A");
+    expect(screen.queryByTestId("quick-strength")).toBeNull();
+    fireEvent.click(screen.getByTestId("quick-strength_fb_c"));
+    expect(onLaunch.mock.calls[0][1]).toBe("strength_fb_c");
+  });
+
   it("Ride and Run open their ladders", async () => {
     stubBoth({ available: true, session_type: "strength_a", after: null });
     const onOpen = vi.fn();
@@ -391,8 +407,8 @@ describe("Bodyweight (SESSION-OPEN 3a)", () => {
     await waitFor(() => screen.getByTestId("quick-bodyweight"));
     expect(screen.getByTestId("quick-bodyweight").textContent).toContain("Bodyweight");
     expect(screen.getByTestId("quick-bodyweight").textContent).toContain("60 min");
-    // The rotation's button is untouched: Full Body is still "next".
-    expect(screen.getByTestId("quick-strength").textContent).toContain("Full Body");
+    // The rotation's button is untouched: Circuit A is still "next".
+    expect(screen.getByTestId("quick-strength").textContent).toContain("Circuit A");
     fireEvent.click(screen.getByTestId("quick-bodyweight"));
     const [plan, type] = onLaunch.mock.calls[0] as [Plan, string];
     expect(type).toBe("strength_bw");

@@ -14,7 +14,10 @@ const SESSION_LABELS: Record<SessionType, string> = {
   strength_a: "Strength A",
   strength_b: "Strength B",
   strength_c: "Strength C",
-  strength_full: "Full Body",
+  strength_full: "Circuit A",
+  strength_fb_a: "Full Body A",
+  strength_fb_b: "Full Body B",
+  strength_fb_c: "Full Body C",
   strength_bw: "Bodyweight",
   cardio_intervals: "Intervals",
   cardio_z2: "Zone 2",
@@ -32,18 +35,17 @@ const SESSION_LABELS: Record<SessionType, string> = {
  * has to tell strength from everything else — it keeps them all out of "More". */
 export const STRENGTH_TYPES: ReadonlySet<string> = new Set<SessionType>([
   "strength_a", "strength_b", "strength_c", "strength_full", "strength_bw",
+  "strength_fb_a", "strength_fb_b", "strength_fb_c",
 ]);
 
-const STRENGTH_SUFFIX: Record<string, string> = {
-  strength_a: "A", strength_b: "B", strength_c: "C", strength_full: "— Full Body",
-  strength_bw: "— Bodyweight",
-};
+/** FULLBODY-ABC, in rotation order. */
+export const FULL_BODY_TYPES = ["strength_fb_a", "strength_fb_b", "strength_fb_c"] as const;
 
-/** Button/tile label for a strength session: "Strength A" … "Strength — Full
- * Body". An unknown type reads plain "Strength" rather than a raw key. */
+/** Button/tile label for a strength session: "Strength A", "Full Body B",
+ * "Circuit A". An unknown type reads plain "Strength" rather than a raw key. */
 export function strengthLabel(sessionType: string | null | undefined): string {
-  const suffix = sessionType ? STRENGTH_SUFFIX[sessionType] : undefined;
-  return suffix ? `Strength ${suffix}` : "Strength";
+  return sessionType && STRENGTH_TYPES.has(sessionType)
+    ? SESSION_LABELS[sessionType as SessionType] : "Strength";
 }
 
 export function sessionLabel(plan: Plan | { session_type: SessionType }): string {

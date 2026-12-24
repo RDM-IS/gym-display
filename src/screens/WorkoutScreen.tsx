@@ -12,7 +12,7 @@ import MusicPlayer from "../components/MusicPlayer";
 import UpNextTiles from "../components/UpNextTiles";
 import { setupReminder } from "../lib/set-notes";
 import { storedRate } from "../lib/voice";
-import { weightStepFor } from "../lib/weight-step";
+import { hasNoLoad } from "../lib/weight-step";
 import { fetchSessions } from "../lib/api";
 import {
   formatMMSS,
@@ -46,6 +46,8 @@ import {
   computePrefill,
   lastShownFor,
   loggedCountFor,
+  repsDropped,
+  REPS_DROP_MORE_REST,
   restAutoContinues,
   totalSetsFor,
   type SessionSets,
@@ -54,7 +56,7 @@ import {
 } from "../lib/log-state";
 import { useMediaQuery } from "../lib/use-media";
 import { useSwipe } from "../lib/use-swipe";
-import type { LoadConfigByClass, LastLoggedEntry, Plan, PlannedExercise, SessionDayRow } from "../lib/types";
+import type { LastLoggedEntry, Plan, PlannedExercise, SessionDayRow } from "../lib/types";
 import JourneyMap from "../components/JourneyMap";
 import InlineExerciseLogger from "../components/InlineExerciseLogger";
 import PoseFigure from "../assets/poses";
@@ -147,6 +149,10 @@ function WorkoutRun({
   const [logPanelOpen, setLogPanelOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  // FULLBODY-ABC: sets he skipped ("visit:name"), and the rest whose "Start
+  // early" has been tapped once and is asking.
+  const [skippedSets, setSkippedSets] = useState<ReadonlySet<string>>(new Set());
+  const [earlyAsk, setEarlyAsk] = useState<string | null>(null);
   const [wakeHint, setWakeHint] = useState(false);
   const stacked = useMediaQuery("(orientation: portrait), (max-width: 700px)");
 
@@ -215,9 +221,20 @@ function WorkoutRun({
   const isPaused = state.status === "paused";
   const strengthSet = current?.kind === "exercise" && !!current.holdAtEnd;
   // GD-DEFER: "Busy — later" on this exercise, or on the rest's "Next:".
+  const unpairedSec = (plan.blocks?.type === "circuit" ? plan.blocks.unpaired_rest_sec : null) ?? 120;
+  /** A set in a minimum-rest session, reps or timed. */
+  const strengthSetOrTimed = current?.kind === "exercise"
+    && plan.blocks?.type === "circuit" && !!plan.blocks.min_rest;
   const canDeferCurrent = selectCanDeferCurrent(state);
   const canDeferNext = selectCanDeferNext(state);
   const stepKey = `${state.cursor.stepIndex}:${state.cursor.currentRound}:${state.step_started_at_ms}`;
+
+  // FULLBODY-ABC: a minimum rest with another set after it. `locked` = the
+  // minimum hasn't passed, so nothing but "Start early" moves on.
+  const restLeadsTo = current?.kind === "rest"
+    ? nextExerciseFor(state.steps, state.cursor.stepIndex, state.cursor.currentRound) : null;
+  const minRest = !!current?.minRest && restLeadsTo !== null;
+  const locked = minRest && !holding;
 
   // End-of-previous-step cue on cursor change.
   useEffect(() => {
@@ -263,7 +280,7 @@ function WorkoutRun({
       name: ex.name,
       reps: ex.format === "reps" ? ex.target_reps ?? null : null,
       cap: ex.rpe_cap ?? plan.blocks?.rpe_cap ?? plan.target_rpe ?? null,
-      bodyweight: isBodyweight(ex, plan.blocks?.load_config),
+      bodyweight: hasNoLoad(ex, plan.blocks?.load_config),
       average,
     });
     // A rest too short to finish the sentence gets no prompt at all, rather
@@ -323,6 +340,20 @@ function WorkoutRun({
     suppressIndexAudioRef.current = true;
     dispatch({ type: "NEXT_STEP", now_ms: performance.now() });
   }
+  /** Skip ▶ on a set: in a minimum-rest session the pair no longer rests this
+   * muscle for him, so the rest that follows is the longer one. */
+  function skipSet() {
+    if (!strengthSetOrTimed || !visitName) { nextStep(); return; }
+    setSkippedSets((s) => new Set(s).add(`${visit}:${visitName}`));
+    haptic();
+    suppressIndexAudioRef.current = true;
+    dispatch({ type: "SKIP_SET", now_ms: performance.now(), unpaired_sec: unpairedSec });
+  }
+  function startEarly() {
+    if (earlyAsk !== stepKey) { haptic(); setEarlyAsk(stepKey); return; }
+    setEarlyAsk(null);
+    nextStep();
+  }
   function deferCurrent() {
     haptic();
     suppressIndexAudioRef.current = true;
@@ -341,7 +372,10 @@ function WorkoutRun({
     dispatch({ type: "END_WORKOUT" });
   }
 
-  const swipe = useSwipe((dir) => (dir === "left" ? nextStep() : prevStep()));
+  const swipe = useSwipe((dir) => {
+    if (dir !== "left") prevStep();
+    else if (!locked) nextStep();
+  });
 
   const planExerciseNames = useMemo(() => collectExerciseNames(plan), [plan]);
   const completionMap = useMemo(
@@ -431,6 +465,14 @@ function WorkoutRun({
                 onLoggedSet={onLoggedSet}
                 onNext={nextStep}
                 onDeferNext={canDeferNext === "yes" ? deferNext : null}
+                minRest={minRest}
+                restElapsed={stepElapsed}
+                skipped={skippedSets.has(`${visit}:${restExercise.name}`)}
+                onLogAnyway={() => setSkippedSets((s) => {
+                  const n = new Set(s);
+                  n.delete(`${visit}:${restExercise.name}`);
+                  return n;
+                })}
               />
             ) : (
               <Glance
@@ -490,9 +532,16 @@ function WorkoutRun({
               {isPaused ? "▶ Resume" : "⏸ Pause"}
             </button>
           ) : <span className="workout-slot" aria-hidden="true" />}
-          <button type="button" className="btn" onClick={nextStep} aria-label="Skip to next">
-            {density === "log" ? "Skip rest ▶" : "Skip ▶"}
-          </button>
+          {locked ? (
+            <button type="button" className="btn btn--early" onClick={startEarly} data-testid="start-early">
+              {earlyAsk === stepKey ? "Sure? Start" : "Start early"}
+            </button>
+          ) : (
+            <button type="button" className="btn" onClick={density === "glance" ? skipSet : nextStep}
+                    aria-label="Skip to next">
+              {minRest ? "Next ▶" : density === "log" ? "Skip rest ▶" : "Skip ▶"}
+            </button>
+          )}
           {density === "glance" && canDeferCurrent === "yes" ? (
             <button type="button" className="btn btn--defer" onClick={deferCurrent}
                     data-testid="defer-current" aria-label="Machine busy — do the next exercise first">
@@ -587,16 +636,6 @@ function collectExerciseNames(plan: Plan): string[] {
   return out;
 }
 
-/** No load stepper at all → the spoken prompt leaves the weight out.
- * LOCATION-1: bands and TRX at the farm are "no load" too, per the row. */
-function isBodyweight(ex: PlannedExercise, loadConfig?: LoadConfigByClass | null): boolean {
-  try {
-    return weightStepFor(ex, loadConfig).isBodyweight;
-  } catch {
-    return false;
-  }
-}
-
 function Glance({
   plan,
   step,
@@ -674,7 +713,8 @@ function Glance({
     return (
       <div className="glance-strength" data-mode="set" data-testid="glance-strength">
         <StrengthTiles reps={ex.target_reps ?? null} cap={capForHint} last={last}
-                       lastRound={shown?.round ?? null} />
+                       lastRound={shown?.round ?? null}
+                       noLoad={hasNoLoad(ex, plan.blocks?.load_config)} />
         {setLabel && <div className="glance-set">{setLabel}</div>}
         {/* EXTRA-FIGURES: the figure sits BESIDE the name, not above it. This
             pane is already full on an iPad in landscape — a stacked figure
@@ -738,6 +778,10 @@ function RestLog({
   onLoggedSet,
   onNext,
   onDeferNext,
+  minRest,
+  restElapsed,
+  skipped,
+  onLogAnyway,
 }: {
   plan: Plan;
   exerciseName: string;
@@ -755,19 +799,32 @@ function RestLog({
   onNext: () => void;
   /** GD-DEFER: the next exercise's machine is busy — swap it with the one after. */
   onDeferNext: (() => void) | null;
+  /** FULLBODY-ABC: this rest is a minimum with another set after it. */
+  minRest: boolean;
+  /** Seconds since the rest began; it keeps counting past the minimum. */
+  restElapsed: number;
+  /** He skipped the set this rest follows. */
+  skipped: boolean;
+  onLogAnyway: () => void;
 }) {
   const exercise = findExercise(plan, exerciseName);
   const total = totalSetsFor(plan, exerciseName);
   const logged = loggedCountFor(exerciseName, sessionSets, serverLoggedCount);
   const thisSetLogged = logged >= setNum;
   const lastHint = lastLogged[exerciseName] ?? null;
+  const dropped = minRest && thisSetLogged ? repsDropped(sessionSets[exerciseName]) : 0;
 
   return (
     <>
       <div className={`restlog-timer${holding ? " restlog-timer--over" : ""}`}>
         <div className="restlog-timer-main">
-          <span className="restlog-label">{holding ? "Rest over" : "Rest"}</span>
-          <span className="restlog-time mono">{formatMMSS(remaining)}</span>
+          <span className="restlog-label" data-testid="rest-label">
+            {minRest ? (holding ? "Ready when you can say a full sentence" : "Muscle recovering")
+              : holding ? "Rest over" : "Rest"}
+          </span>
+          <span className="restlog-time mono" data-testid="rest-time">
+            {formatMMSS(minRest && holding ? Math.floor(restElapsed) : remaining)}
+          </span>
           {/* GD-REST-TILES: the name moved into the tiles; this stays only when
               there are no tiles to carry it (a rest with nothing after it). */}
           {upNextLabel && !upNextExercise
@@ -786,19 +843,39 @@ function RestLog({
           where "log seat + pin setting" is useful — you're entering them. */}
       {/* GD-REST-TILES: the prescription is in the tiles and on the logger
           card; what is worth repeating here is the setup reminder. */}
-      {setupReminder(exercise?.notes) && (
+      {/* FULLBODY-ABC: there the note is for the lift coming up ("set the safety
+          stops"), which is the one he can still act on. */}
+      {setupReminder((minRest ? upNextExercise : exercise)?.notes) && (
         <div className="restlog-note" data-testid="restlog-note">
-          {setupReminder(exercise?.notes)}
+          {minRest ? `${upNextExercise!.name}: ` : ""}{setupReminder((minRest ? upNextExercise : exercise)?.notes)}
         </div>
       )}
-      {thisSetLogged || setNum > total || !exercise ? (
+      {dropped >= REPS_DROP_MORE_REST && (
+        <div className="restlog-more" role="status" data-testid="more-rest">
+          Down {dropped} reps from your last set. Take 30 seconds more.
+        </div>
+      )}
+      {minRest && holding && (
+        <button type="button" className={`btn btn--block restlog-start${thisSetLogged || skipped ? " btn--primary" : ""}`}
+                data-testid="start-next-set" onClick={onNext}>
+          {thisSetLogged || skipped ? "Start next set ▶" : "Start without logging ▶"}
+        </button>
+      )}
+      {skipped && !thisSetLogged ? (
+        <div className="restlog-done restlog-skipped" data-testid="set-skipped">
+          <div>Skipped {exerciseName}. Nothing was logged.</div>
+          <button type="button" className="btn btn--ghost" onClick={onLogAnyway}>I did it, log it</button>
+        </div>
+      ) : thisSetLogged || setNum > total || !exercise ? (
         <div className="restlog-done">
           <div>
             ✓ {exerciseName} · set {Math.min(setNum, total)} of {total} logged
           </div>
-          <button type="button" className="btn btn--primary btn--block" onClick={onNext}>
-            {upNextLabel ? `Next: ${upNextLabel} ▶` : "Next ▶"}
-          </button>
+          {!minRest && (
+            <button type="button" className="btn btn--primary btn--block" onClick={onNext}>
+              {upNextLabel ? `Next: ${upNextLabel} ▶` : "Next ▶"}
+            </button>
+          )}
         </div>
       ) : (
         <InlineExerciseLogger

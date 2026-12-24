@@ -58,19 +58,23 @@ interface Props {
    * the rest timer stays the dominant thing on that screen. Same component and
    * the same DOM, so nothing shifts at the rest → set boundary. */
   compact?: boolean;
+  /** This lift never takes a weight (bodyweight, band, TRX). Only then is a
+   * missing weight "BW"; on a loaded lift it is a gap and says so. */
+  noLoad?: boolean;
 }
 
 export default function StrengthTiles({
-  reps, cap, last, lastRound = null, compact = false,
+  reps, cap, last, lastRound = null, compact = false, noLoad = false,
 }: Props) {
   const repsText = reps != null ? String(reps) : "—";
   const capText = cap != null ? fmt(cap) : "—";
   const repsLeft = repsLeftHint(cap);
 
   const hasWeight = last?.weight_lbs != null;
-  const lastText = hasWeight ? fmt(last!.weight_lbs!) : last ? "BW" : "—";
+  const lastText = hasWeight ? fmt(last!.weight_lbs!) : last && noLoad ? "BW" : "—";
   const lastSub = last
     ? [last.reps_done != null ? `×${last.reps_done}` : null,
+       !hasWeight && !noLoad ? "no weight" : null,
        last.rpe_actual != null ? `RPE ${fmt(last.rpe_actual)}` : null]
         .filter(Boolean).join(" · ") || NBSP
     : "first time";
@@ -92,7 +96,7 @@ export default function StrengthTiles({
 
       <section className="stile stile--last" data-testid="tile-last"
                aria-label={`Last set${lastRound != null ? `, round ${lastRound} today` : ""} `
-                           + `${hasWeight ? `${lastText} pounds` : lastText}`}>
+                           + `${hasWeight ? `${lastText} pounds` : last && !noLoad ? "no weight saved" : lastText}`}>
         <div className="stile-label" data-testid="tile-last-label">
           {lastRound != null ? `Last — round ${lastRound}` : "Last"}
         </div>

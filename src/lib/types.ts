@@ -36,6 +36,11 @@ export type SessionType =
   // WEEK-TEMPLATE / FULLBODY-1 (2026-11-01): migration 058 widens the CHECK.
   // A strength day built as a segmented circuit (blocks.segments).
   | "strength_full"
+  // FULLBODY-ABC (2026-12-23): real-rest full body, on demand only. A segmented
+  // circuit with `min_rest`; three pairs, each its own segment.
+  | "strength_fb_a"
+  | "strength_fb_b"
+  | "strength_fb_c"
   // SESSION-OPEN 3a (2026-11-09): the bodyweight full-body session, same
   // segmented-circuit shape, no load fields (every class is no-load). Migration
   // 059 widens the CHECK; the UNION goes first, as always.
@@ -59,6 +64,14 @@ export interface PlannedExercise {
   sets?: number | null;
   /** FULLBODY-1: 0-based index into CircuitBlocks.segments. */
   segment?: number | null;
+  /** FULLBODY-ABC: the shortest rest after this lift, in a `min_rest` session. */
+  min_rest_sec?: number | null;
+  /** Bottom of the rep range; target_reps is the top. */
+  rep_low?: number | null;
+  /** The same movement on other equipment, offered on Setup. */
+  alt?: { name: string; equipment_class: EquipmentClass } | null;
+  /** The note of the lift it was swapped from (lib/swap-alt.ts). */
+  alt_notes?: string | null;
   /** Per-exercise RPE ceiling. */
   rpe_cap?: number | null;
   /** Use this percent of the usual load (80 = −20%). Legacy (FRIDAY-1). */
@@ -191,6 +204,11 @@ export interface CircuitBlocks extends BlocksBase {
    * from the exercises whose `segment` is that index. */
   segments?: CircuitSegment[] | null;
   rest_between_rounds_sec?: number | null;
+  /** FULLBODY-ABC: rests are minimums. Nothing starts by itself, and the next
+   * set is held back until the minimum has passed. */
+  min_rest?: boolean | null;
+  /** Total rest since the last real set when the paired lift was skipped. */
+  unpaired_rest_sec?: number | null;
   /** May be absent — earlier seed plans always carried this, but the
    * runtime payload is JSONB and not enforced. Treat as optional. */
   exercises?: PlannedExercise[] | null;
@@ -588,6 +606,12 @@ export interface LoggedTodayResponse {
   has_session_summary: boolean;
 }
 
+export interface LastSet {
+  weight_lbs: number | null;
+  reps_done: number | null;
+  rpe_actual: number | null;
+}
+
 export interface LastLoggedEntry {
   exercise: string;
   plan_date: string | null;
@@ -598,6 +622,8 @@ export interface LastLoggedEntry {
   distance_m: number | null;
   hr_avg: number | null;
   hr_peak: number | null;
+  /** Every set of that same session, in order. Absent on older API builds. */
+  sets?: LastSet[] | null;
   /** Per-set notes of that row (carries `setting=<n>`). Absent on older API builds. */
   notes?: string | null;
 }

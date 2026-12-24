@@ -112,6 +112,9 @@ export default function InlineExerciseLogger({
   const w = weightStepFor(exercise, loadConfig);
   const useReps = exercise.format === "reps";
   const showSetting = useReps && supportsSetting(w.cls);
+  // A loaded lift is never saved without a weight by accident: he enters one, or
+  // says there was none. Blank weights are how real sets came to read "BW".
+  const [noWeight, setNoWeight] = useState(false);
   const [setupPad, setSetupPad] = useState<SetupField | null>(null);
   const [setupOpen, setSetupOpen] = useState(() => machineSetupOpenByDefault(week_num, set_num));
 
@@ -128,14 +131,15 @@ export default function InlineExerciseLogger({
 
   const isDone = alreadyFullyLogged || state.status === "ok" || state.status === "queued";
   const skipped = state.flags.includes("skipped");
+  const needsWeight = useReps && !w.isBodyweight && !skipped && !noWeight && state.weight == null;
 
   async function save() {
-    if (isDone || state.status === "saving") return;
+    if (isDone || needsWeight || state.status === "saving") return;
     dispatch({ type: "save_start" });
     const setRow = {
       set_num,
       reps_done: skipped || !useReps ? null : state.reps ?? null,
-      weight_lbs: skipped || w.isBodyweight || !useReps ? null : state.weight ?? null,
+      weight_lbs: skipped || noWeight || w.isBodyweight || !useReps ? null : state.weight ?? null,
       duration_sec: skipped || useReps ? null : state.reps ?? null,
       rpe_actual: skipped ? null : state.rpe ?? null,
       is_skipped: skipped,
@@ -144,6 +148,7 @@ export default function InlineExerciseLogger({
         setup: showSetting ? state.setup : null,
         pain: state.pain,
         flags: state.flags,
+        noWeight: noWeight && !skipped && useReps && !w.isBodyweight,
       }),
     };
     const body: LogExerciseIn = {
@@ -207,7 +212,7 @@ export default function InlineExerciseLogger({
               blankStart={prefill.weight ?? exercise.target_load_lbs ?? lastHint?.weight_lbs ?? 0}
               hint={lastHint?.weight_lbs ?? null}
               disabled={isDone || skipped}
-              onChange={(v) => dispatch({ type: "set_weight", v })}
+              onChange={(v) => { setNoWeight(false); dispatch({ type: "set_weight", v }); }}
             />
           </>
         )}
@@ -229,7 +234,7 @@ export default function InlineExerciseLogger({
                 ? plateLabel(state.weight, w.barLbs, w.plates ?? [])
                 : undefined
             }
-            onChange={(v) => dispatch({ type: "set_weight", v })}
+            onChange={(v) => { setNoWeight(false); dispatch({ type: "set_weight", v }); }}
           />
         )}
         <Stepper
@@ -316,11 +321,17 @@ export default function InlineExerciseLogger({
       {state.status === "error" && state.error && (
         <div className="log-error">{state.error} — tap Log to retry</div>
       )}
+      {!isDone && (needsWeight || noWeight) && (
+        <button type="button" className="btn btn--ghost log-noweight" aria-pressed={noWeight}
+                data-testid="no-weight" onClick={() => setNoWeight((v) => !v)}>
+          {noWeight ? "No weight ✓ (tap to change)" : "I used no weight"}
+        </button>
+      )}
       <button
         className="log-save"
         type="button"
         onClick={save}
-        disabled={isDone || state.status === "saving"}
+        disabled={isDone || needsWeight || state.status === "saving"}
         aria-label={`Log ${exercise.name} set ${set_num}`}
       >
         {state.status === "queued"
@@ -329,6 +340,8 @@ export default function InlineExerciseLogger({
           ? "Logged ✓"
           : state.status === "saving"
           ? "Saving…"
+          : needsWeight
+          ? "Enter the weight to log"
           : logButtonLabel(state, set_num, useReps, w.isBodyweight)}
       </button>
     </div>

@@ -78,6 +78,17 @@ export function weightStepFor(
   };
 }
 
+/** Is a set of this ever saved without a weight on purpose? Only this may be
+ * shown as "BW": a missing weight on a loaded lift is a gap, not bodyweight. */
+export function hasNoLoad(ex: Pick<PlannedExercise, "name" | "format" | "equipment_class">,
+                          config?: LoadConfigByClass | null): boolean {
+  try {
+    return weightStepFor(ex, config).isBodyweight;
+  } catch {
+    return false;
+  }
+}
+
 /** "65 lb/side: 35 + 25 + 5" — the actual plates per side, largest first. */
 export function plateLabel(totalLbs: number, barLbs: number,
                            availablePlates: readonly number[]): string {
