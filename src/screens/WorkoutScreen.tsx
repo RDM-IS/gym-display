@@ -8,7 +8,10 @@ import {
 } from "../lib/strength-cues";
 import { speak } from "../lib/audio";
 import StrengthTiles from "../components/StrengthTiles";
+import { submitLog } from "../lib/log-queue";
 import MusicPlayer from "../components/MusicPlayer";
+import Figure from "../components/Figure";
+import { SessionShell, StageCards, useStacked } from "../components/SessionShell";
 import UpNextTiles from "../components/UpNextTiles";
 import { setupReminder } from "../lib/set-notes";
 import { storedRate } from "../lib/voice";
@@ -54,16 +57,15 @@ import {
   type ServerLoggedCount,
   type SetEntry,
 } from "../lib/log-state";
-import { useMediaQuery } from "../lib/use-media";
 import { useSwipe } from "../lib/use-swipe";
 import type { LastLoggedEntry, Plan, PlannedExercise, SessionDayRow } from "../lib/types";
 import JourneyMap from "../components/JourneyMap";
 import InlineExerciseLogger from "../components/InlineExerciseLogger";
-import PoseFigure from "../assets/poses";
 import { exerciseTags } from "../lib/adjustment";
-import SoundBadge from "../components/SoundBadge";
-import SyncBadge from "../components/SyncBadge";
 import LogPanel from "./LogPanel";
+
+/** No weight, no effort target: shown by figure and cards. */
+const GENTLE = new Set<string>(["mobility", "core", "mobility_core"]);
 
 const TINT_CLASS: Record<Step["kind"], string> = {
   warmup: "tint--warmup",
@@ -154,7 +156,7 @@ function WorkoutRun({
   const [skippedSets, setSkippedSets] = useState<ReadonlySet<string>>(new Set());
   const [earlyAsk, setEarlyAsk] = useState<string | null>(null);
   const [wakeHint, setWakeHint] = useState(false);
-  const stacked = useMediaQuery("(orientation: portrait), (max-width: 700px)");
+  const stacked = useStacked();
 
   const lastIndexRef = useRef(0);
   const lastBeepSecRef = useRef<number | null>(null);
@@ -225,6 +227,8 @@ function WorkoutRun({
   /** A set in a minimum-rest session, reps or timed. */
   const strengthSetOrTimed = current?.kind === "exercise"
     && plan.blocks?.type === "circuit" && !!plan.blocks.min_rest;
+  /** Mobility and core: they log themselves, and have no machine to be busy. */
+  const gentle = GENTLE.has(plan.session_type);
   const canDeferCurrent = selectCanDeferCurrent(state);
   const canDeferNext = selectCanDeferNext(state);
   const stepKey = `${state.cursor.stepIndex}:${state.cursor.currentRound}:${state.step_started_at_ms}`;
@@ -258,12 +262,12 @@ function WorkoutRun({
   // An unlogged rest still holds. Paused stays paused.
   useEffect(() => {
     if (!holding || state.status !== "running") return;
-    if (!restAutoContinues(current, visit, sessionSets, serverLoggedCount)) {
+    if (!gentle && !restAutoContinues(current, visit, sessionSets, serverLoggedCount)) {
       return;
     }
     suppressIndexAudioRef.current = true;
     dispatch({ type: "NEXT_STEP", now_ms: performance.now() });
-  }, [holding, state.status, current, visit, sessionSets,
+  }, [gentle, holding, state.status, current, visit, sessionSets,
       serverLoggedCount]);
 
   // GD-STRENGTH-CUES: one spoken prompt per exercise per ROUND (GD-ROUND-CUES,
@@ -321,6 +325,31 @@ function WorkoutRun({
     }
   }, [state.status, elapsed, onDone]);
 
+  // Mobility and core log themselves: doing the move is the whole record. Asking
+  // for reps and an effort score after every stretch was most of the session.
+  // Leaving a move forward, by "Set done" or by its timer, logs it as planned;
+  // Skip, Prev, Restart and End do not.
+  const unlogged = useRef(false);
+  const leaving = useRef<{ key: string; ex: PlannedExercise | null }>({ key: "", ex: null });
+  const doneKey = `${state.cursor.stepIndex}:${state.cursor.currentRound}:${state.status === "done"}`;
+  const gentleEx = gentle && current?.kind === "exercise" ? current.exerciseRef ?? null : null;
+  useEffect(() => {
+    const was = leaving.current;
+    if (was.key === doneKey) return;
+    leaving.current = { key: doneKey, ex: state.status === "done" ? null : gentleEx };
+    const skip = unlogged.current;
+    unlogged.current = false;
+    if (!was.ex || skip) return;
+    const ex = was.ex;
+    const setNum = loggedCountFor(ex.name, sessionSets, serverLoggedCount) + 1;
+    if (setNum > totalSetsFor(plan, ex.name)) return;
+    const reps = ex.format === "reps" ? ex.target_reps ?? null : null;
+    onLoggedSet(ex.name, { set_num: setNum, weight_lbs: null, reps_done: reps, rpe_actual: null, setup: null });
+    void submitLog({ plan_id: plan.plan_id, exercise: ex.name, log_type: "strength_set", sets: [{
+      set_num: setNum, reps_done: reps, weight_lbs: null, rpe_actual: null, is_skipped: false, notes: null,
+      duration_sec: ex.format === "reps" ? null : ex.duration_sec ?? null }] });
+  }, [doneKey, gentleEx, plan, sessionSets, serverLoggedCount, onLoggedSet, state.status]);
+
   // ── Actions ────────────────────────────────────────────────────────────
   function togglePause() {
     haptic();
@@ -332,6 +361,7 @@ function WorkoutRun({
   }
   function prevStep() {
     haptic();
+    unlogged.current = true;
     suppressIndexAudioRef.current = true;
     dispatch({ type: "PREV_STEP", now_ms: performance.now() });
   }
@@ -343,6 +373,10 @@ function WorkoutRun({
   /** Skip ▶ on a set: in a minimum-rest session the pair no longer rests this
    * muscle for him, so the rest that follows is the longer one. */
   function skipSet() {
+    if (gentle && visitName) {
+      setSkippedSets((s) => new Set(s).add(`${visit}:${visitName}`));
+      unlogged.current = true;
+    }
     if (!strengthSetOrTimed || !visitName) { nextStep(); return; }
     setSkippedSets((s) => new Set(s).add(`${visit}:${visitName}`));
     haptic();
@@ -364,17 +398,19 @@ function WorkoutRun({
     dispatch({ type: "DEFER_NEXT" });
   }
   function restartWorkout() {
+    unlogged.current = true;
     suppressIndexAudioRef.current = true;
     dispatch({ type: "RESTART_WORKOUT", now_ms: performance.now() });
   }
   function endWorkout() {
+    unlogged.current = true;
     suppressIndexAudioRef.current = true;
     dispatch({ type: "END_WORKOUT" });
   }
 
   const swipe = useSwipe((dir) => {
     if (dir !== "left") prevStep();
-    else if (!locked) nextStep();
+    else if (!locked) (gentle ? skipSet : nextStep)();
   });
 
   const planExerciseNames = useMemo(() => collectExerciseNames(plan), [plan]);
@@ -387,7 +423,7 @@ function WorkoutRun({
   // logging it doesn't immediately offer the next set in the same rest.
   const restEntryRef = useRef<{ key: string; setNum: number } | null>(null);
   const restExercise =
-    current?.kind === "rest" &&
+    !gentle && current?.kind === "rest" &&
     current.precedingExerciseRef &&
     planExerciseNames.includes(current.precedingExerciseRef.name)
       ? current.precedingExerciseRef
@@ -406,48 +442,49 @@ function WorkoutRun({
     state.status === "running" && !strengthSet && Math.ceil(remaining) <= 3 && remaining > 0;
   const density = restExercise ? "log" : "glance";
 
+  const exerciseSteps = state.steps.filter((s) => s.kind === "exercise");
   const inCircuit = !!current.circuitId && !!current.totalRounds && current.totalRounds > 1;
   const roundLabel = inCircuit
     ? `Round ${state.cursor.currentRound} of ${current.totalRounds}`
-    : current.kind.toUpperCase();
+    : current.kind === "exercise" && exerciseSteps.length > 1
+      ? `${exerciseSteps.indexOf(current) + 1} of ${exerciseSteps.length}`
+      : current.kind;
 
-  // GD-DISTANCE: during an active set the journey map steps aside (landscape
-  // only — see workout.css) and the pane takes the full width, so the tiles,
-  // sized from the pane width, grow. It comes back for rest, warmup and
-  // cooldown. "Active set" is exactly an exercise step in glance density —
-  // the logging rest is its own density.
+  // ONE-SESSION-LAYOUT: the list stays put during a set. GD-DISTANCE used to
+  // hide it to make the numbers bigger; Ryan asked for the list everywhere.
   const activeSet = density === "glance" && current.kind === "exercise";
 
-  const containerClass =
-    `workout ${flashCountdown ? "tint--countdown" : TINT_CLASS[current.kind]}` +
-    (isPaused ? " workout--paused" : "") +
-    (stacked ? " workout--stacked" : "") +
-    (activeSet ? " workout--set" : "");
+  // How much of this step is gone. An open-ended set and a finished minimum rest
+  // have no end to fill towards.
+  const endless = density === "glance" ? current.kind === "exercise" && !!current.holdAtEnd : holding;
+  const progress = endless || current.duration_sec <= 0 ? null : 1 - remaining / current.duration_sec;
 
   return (
-    <div className={containerClass}>
-      <header className="workout-bar">
-        <span className="workout-bar-label">{roundLabel}</span>
-        <span className="mono">Total {formatMMSS(elapsed)}</span>
-        <span className="workout-bar-spacer" />
-        <SyncBadge />
-        <SoundBadge />
-      </header>
-
-      <div className="workout-grid">
+    <SessionShell
+      className={(flashCountdown ? "tint--countdown" : TINT_CLASS[current.kind]) + (activeSet ? " workout--set" : "")}
+      label={roundLabel}
+      clock={`Total ${formatMMSS(elapsed)}`}
+      stacked={stacked}
+      paused={isPaused}
+      progress={progress}
+      list={
         <JourneyMap
           steps={state.steps}
-          sections={state.sections}
+          // "1 × Circuit" says nothing on a mobility day; its name does.
+          sections={gentle ? state.sections.map((x) => ({ ...x, title: x.title.replace(/^(\d+) × circuit$/i,
+            (_m, n) => `${plan.blocks.display_name ?? "Circuit"}${n === "1" ? "" : ` × ${n}`}`) })) : state.sections}
           cursor={state.cursor}
           deferred={state.deferred}
           completion={completionMap}
           collapsed={stacked && !mapOpen}
           onToggleCollapsed={stacked ? () => setMapOpen((o) => !o) : undefined}
         />
-
-        <main className={`workout-pane workout-pane--${density}`} {...swipe}>
+      }
+      stageClass={`workout-pane--${density}`}
+      stage={{ ...swipe, children: (
+        <>
           {isPaused && <div className="paused-badge">Paused</div>}
-          <div className="workout-pane-body">
+          <div className="workout-pane-body stage-in" key={stepKey}>
             {density === "log" && restExercise && restEntryRef.current ? (
               <RestLog
                 plan={plan}
@@ -464,7 +501,7 @@ function WorkoutRun({
                 isFinisher={current.circuitId === "finisher"}
                 onLoggedSet={onLoggedSet}
                 onNext={nextStep}
-                onDeferNext={canDeferNext === "yes" ? deferNext : null}
+                onDeferNext={canDeferNext === "yes" && !gentle ? deferNext : null}
                 minRest={minRest}
                 restElapsed={stepElapsed}
                 skipped={skippedSets.has(`${visit}:${restExercise.name}`)}
@@ -480,7 +517,6 @@ function WorkoutRun({
                 step={current}
                 remaining={remaining}
                 stepElapsed={stepElapsed}
-                isPaused={isPaused}
                 planExerciseNames={planExerciseNames}
                 visit={visit}
                 sessionSets={sessionSets}
@@ -491,32 +527,19 @@ function WorkoutRun({
               />
             )}
           </div>
-        </main>
-      </div>
+        </>
+      ) }}
+      controls={<>
 
-      {/* GD-DISTANCE: outside the pane, spanning the full width in every
-          mode. Inside the pane it followed the pane's width, so hiding the
-          journey map for a set moved every button — Pause jumped from
-          x 251–474 to 627–802 at the set/rest boundary, under the thumb.
-          The row is also FIVE FIXED SLOTS (Prev · Pause · Skip · Busy · More):
-          a control that doesn't apply leaves its slot empty rather than
-          letting its neighbours slide over. */}
-      <div className="workout-actions" data-testid="workout-actions">
-        {density === "glance" &&
-          (strengthSet ? (
-            <button type="button" className="btn btn--primary btn--block" onClick={nextStep} aria-label="Set done">
-              Set done ✓
-            </button>
-          ) : (
-            <button
-              type="button"
-              className="btn btn--primary btn--block"
-              onClick={togglePause}
-              aria-label={isPaused ? "Resume" : "Pause"}
-            >
-              {isPaused ? "▶ Resume" : "⏸ Pause"}
-            </button>
-          ))}
+        {/* Outside the stage, spanning the full width in every mode, and FIVE
+            FIXED SLOTS (Prev · Pause · Skip · Busy · More): a control that
+            doesn't apply leaves its slot empty rather than letting its
+            neighbours slide over. */}
+        {density === "glance" && strengthSet && (
+          <button type="button" className="btn btn--primary btn--block" onClick={nextStep} aria-label="Set done">
+            Set done ✓
+          </button>
+        )}
         {density === "glance" && canDeferCurrent === "last" && current?.exerciseRef
           && state.deferred.includes(current.exerciseRef.name) && (
           <div className="defer-hint" data-testid="defer-hint">
@@ -527,11 +550,9 @@ function WorkoutRun({
           <button type="button" className="btn" onClick={prevStep} disabled={isFirstStepCursor(state)} aria-label="Previous step">
             ◀ Prev
           </button>
-          {density === "log" || strengthSet ? (
-            <button type="button" className="btn" onClick={togglePause} aria-label={isPaused ? "Resume" : "Pause"}>
-              {isPaused ? "▶ Resume" : "⏸ Pause"}
-            </button>
-          ) : <span className="workout-slot" aria-hidden="true" />}
+          <button type="button" className="btn" onClick={togglePause} aria-label={isPaused ? "Resume" : "Pause"}>
+            {isPaused ? "▶ Resume" : "⏸ Pause"}
+          </button>
           {locked ? (
             <button type="button" className="btn btn--early" onClick={startEarly} data-testid="start-early">
               {earlyAsk === stepKey ? "Sure? Start" : "Start early"}
@@ -542,7 +563,7 @@ function WorkoutRun({
               {minRest ? "Next ▶" : density === "log" ? "Skip rest ▶" : "Skip ▶"}
             </button>
           )}
-          {density === "glance" && canDeferCurrent === "yes" ? (
+          {density === "glance" && canDeferCurrent === "yes" && !gentle ? (
             <button type="button" className="btn btn--defer" onClick={deferCurrent}
                     data-testid="defer-current" aria-label="Machine busy — do the next exercise first">
               Busy — later
@@ -558,8 +579,8 @@ function WorkoutRun({
             ⋯ More
           </button>
         </div>
-      </div>
-
+      </>}
+    >
       {wakeHint && (
         <div className="hint-banner" role="status">
           <span>
@@ -617,7 +638,7 @@ function WorkoutRun({
           onFinish={() => onDone(elapsed)}
         />
       )}
-    </div>
+    </SessionShell>
   );
 }
 
@@ -641,7 +662,6 @@ function Glance({
   step,
   remaining,
   stepElapsed,
-  isPaused,
   planExerciseNames,
   visit,
   sessionSets,
@@ -653,7 +673,6 @@ function Glance({
   step: Step;
   remaining: number;
   stepElapsed: number;
-  isPaused: boolean;
   planExerciseNames: string[];
   visit: number;
   sessionSets: SessionSets;
@@ -664,11 +683,24 @@ function Glance({
 }) {
   if (step.kind === "warmup" || step.kind === "cooldown") {
     return (
-      <>
-        <div className="glance-set">{step.kind === "warmup" ? "Warmup" : "Cool down"}</div>
-        <div className="glance-time mono" data-testid="glance-time" data-mode="rest">{formatMMSS(remaining)}</div>
-        {step.label && <div className="glance-desc">{step.label}</div>}
-      </>
+      <div className="glance-strength">
+        <div className="glance-set">{step.kind === "warmup" ? "Warm up" : "Cool down"}</div>
+        {step.label && <div className="glance-name">{step.label}</div>}
+        {step.note && <div className="glance-desc">{step.note}</div>}
+        <Figure name={step.label} />
+        <StageCards mode="rest" cards={[{ label: "Time left", value: formatMMSS(remaining), testId: "glance-time" }]} />
+      </div>
+    );
+  }
+  if (step.kind === "rest" && GENTLE.has(plan.session_type)) {
+    return (
+      <div className="glance-strength">
+        <div className="glance-set">{upNextExercise ? "Next" : "Rest"}</div>
+        {upNextExercise && <div className="glance-name">{upNextExercise.name}</div>}
+        {upNextExercise?.notes && <div className="glance-desc">{upNextExercise.notes}</div>}
+        {upNextExercise && <Figure name={upNextExercise.name} />}
+        <StageCards mode="rest" cards={[{ label: "Starts in", value: formatMMSS(remaining), testId: "glance-time" }]} />
+      </div>
     );
   }
   if (step.kind === "rest") {
@@ -695,7 +727,6 @@ function Glance({
     const setNum = Math.min(n, total);
     setLabel = `Set ${setNum} of ${total}`;
   }
-  const reps = ex?.format === "reps" && ex.target_reps != null ? `${ex.target_reps} reps` : null;
   const load = ex?.format === "reps" && ex.target_load_lbs != null ? `${fmt(ex.target_load_lbs)} lb` : null;
   const tags = ex ? exerciseTags(ex, plan.blocks?.rpe_cap ?? null) : [];
   // GD-LAST-ROUND: today's logged sets outrank the previous session.
@@ -709,6 +740,25 @@ function Glance({
   // across the top, then SET x OF y and the name, then a half-size timer.
   // The old "Last:" line and the "2×10-12" notes line are gone from this
   // screen: reps, sets and the last set now live in the tiles.
+  const time = formatMMSS(openEnded ? stepElapsed : remaining);
+  const timeName = openEnded ? "Set time" : "Time remaining";
+  // Mobility and core: no weight and no effort target, so the lifting tiles have
+  // nothing to say ("BW · RPE 7"). The figure is the screen, with two cards.
+  if (ex && GENTLE.has(plan.session_type)) {
+    return (
+      <div className="glance-strength glance-gentle" data-mode="set" data-testid="glance-gentle">
+        {totalSetsFor(plan, name) > 1 && setLabel && <div className="glance-set">{setLabel}</div>}
+        <div className="glance-name">{name}</div>
+        {ex.notes && <div className="glance-desc">{ex.notes}</div>}
+        <Figure name={name} />
+        <StageCards cards={[
+          ...(ex.format === "reps" && ex.target_reps != null
+            ? [{ label: "Reps", value: String(ex.target_reps), accent: true }] : []),
+          { label: openEnded ? "Time" : "Time left", value: time, testId: "glance-time" },
+        ]} />
+      </div>
+    );
+  }
   if (ex?.format === "reps") {
     return (
       <div className="glance-strength" data-mode="set" data-testid="glance-strength">
@@ -716,50 +766,34 @@ function Glance({
                        lastRound={shown?.round ?? null}
                        noLoad={hasNoLoad(ex, plan.blocks?.load_config)} />
         {setLabel && <div className="glance-set">{setLabel}</div>}
-        {/* EXTRA-FIGURES: the figure sits BESIDE the name, not above it. This
-            pane is already full on an iPad in landscape — a stacked figure
-            overflowed it at both ends and clipped the tile labels and the timer.
-            Beside the name it costs no height at all. Same registry the flow
-            uses, keyed by exercise name; nothing renders when there is no
-            drawing, so the layout is untouched for every exercise without one. */}
-        <div className="glance-name-row">
-          <PoseFigure name={name} className="glance-thumb" />
-          <div className="glance-name">{name}</div>
-        </div>
+        <div className="glance-name">{name}</div>
         {tags.length > 0 && <div className="glance-target glance-adjusted">{tags.join(" · ")}</div>}
-        <div className="glance-time glance-time--set mono" data-testid="glance-time"
-             aria-label={openEnded ? "Set time" : "Time remaining"}>
-          {formatMMSS(openEnded ? stepElapsed : remaining)}
-        </div>
+        {/* Takes whatever height is left, so it can never push the tiles or the
+            clock off the stage. Nothing renders without a drawing. */}
+        <Figure name={name} />
+        <div className="glance-time glance-time--set mono" data-testid="glance-time" aria-label={timeName}>{time}</div>
       </div>
     );
   }
 
-  // Timed exercises (planks, holds, steady cardio) keep the existing layout:
-  // there are no reps to put in a tile.
+  // Timed exercises (planks, holds, steady cardio): the same stage, with the
+  // effort and the clock as its cards.
   return (
-    <>
+    <div className="glance-strength">
       {setLabel && <div className="glance-set">{setLabel}</div>}
-      <div className="glance-name-row">
-        <PoseFigure name={name} className="glance-thumb" />
-        <div className="glance-name">{name}</div>
-      </div>
+      <div className="glance-name">{name}</div>
       {/* Steady cardio carries the intensity as its step label. */}
-      {step.label !== name && <div className="glance-target">{step.label}</div>}
-      {(reps || load || capForHint != null) && (
-        <div className="glance-target" data-testid="glance-target-block">
-          {[reps, load, capForHint != null ? `RPE ${capForHint}` : null]
-            .filter(Boolean).join("  ·  ")}
-        </div>
-      )}
-      {repsLeft && <div className="glance-repsleft dim" data-testid="glance-reps-left">{repsLeft}</div>}
+      {step.label !== name && <div className="glance-desc">{step.label}</div>}
+      {ex?.notes && ex.notes !== step.label && <div className="glance-desc">{ex.notes}</div>}
       {tags.length > 0 && <div className="glance-target glance-adjusted">{tags.join(" · ")}</div>}
-      <div className="glance-time mono" data-testid="glance-time"
-           aria-label={openEnded ? "Set time" : "Time remaining"}>
-        {formatMMSS(openEnded ? stepElapsed : remaining)}
-      </div>
-      {!isPaused && ex?.notes && <div className="glance-desc">{ex.notes}</div>}
-    </>
+      <Figure name={name} />
+      <StageCards cards={[
+        ...(load ? [{ label: "Weight", value: fmt(ex!.target_load_lbs!), unit: "lb" }] : []),
+        ...(capForHint != null
+          ? [{ label: "RPE", value: fmt(capForHint), sub: repsLeft }] : []),
+        { label: openEnded ? "Time" : "Time left", value: time, testId: "glance-time" },
+      ]} />
+    </div>
   );
 }
 

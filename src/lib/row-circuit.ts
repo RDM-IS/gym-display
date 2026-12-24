@@ -265,11 +265,12 @@ export function plannedSec(items: RcItem[]): number {
   return items.reduce((a, i) => a + (i.sec ?? 0), 0);
 }
 
-export function summaryLine(opt: RcOption): string {
+/** `unit` is required: this said "spm" for heart-rate ladders until 2026-12-23. */
+export function summaryLine(opt: RcOption, unit: RcUnit): string {
   const rates = opt.rounds.map((r) => r.spm).join("/");
   const lens = [...new Set(opt.rounds.map((r) => r.work_sec))];
   const len = lens.length === 1 ? clock(lens[0]) : opt.rounds.map((r) => clock(r.work_sec)).join("/");
-  return `${rates} spm · ${len}`;
+  return `${rates} ${unit} · ${len}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -431,6 +432,22 @@ export function skip(items: RcItem[], state: RcState, nowEpoch: number): { state
   markCut(items, s);
   advance(items, s, nowEpoch, events);
   return { state: s, events };
+}
+
+/** Back to the last thing he did, from its start. Never into or past a saved
+ * record card: that round is logged, and doing it again would log it twice. */
+export function back(items: RcItem[], state: RcState, nowEpoch: number): { state: RcState; events: RcEvent[] } {
+  const to = backTo(items, state);
+  if (to == null) return { state, events: [] };
+  const windows = [...state.windows.slice(0, to), { start: nowEpoch, end: null, activeMs: 0 }];
+  return { state: { ...state, index: to, stageMs: 0, warned: false, windows }, events: [{ type: "start", index: to }] };
+}
+
+export function backTo(items: RcItem[], state: RcState): number | null {
+  if (state.done || items[state.index].kind === "record") return null;
+  let i = state.index - 1;
+  while (i >= 0 && items[i].kind === "move") i--;
+  return i < 0 || items[i].kind === "record" ? null : i;
 }
 
 export function remainingSec(items: RcItem[], state: RcState): number | null {

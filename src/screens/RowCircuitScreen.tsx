@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Stepper from "../components/Stepper";
-import MoveFigure from "../assets/circuit/MoveFigure";
+import SessionList, { type ListRow } from "../components/SessionList";
+import { EndAsk, SessionControls, SessionShell, StageCards, useStacked } from "../components/SessionShell";
+import Figure from "../components/Figure";
 import { fetchRowCircuit } from "../lib/api";
-import { audioStatus, isMuted, speak, stopSpeech, subscribeAudio, toggleMuted, unlockAudio, unlockSpeech } from "../lib/audio";
+import { speak, stopSpeech, unlockAudio, unlockSpeech } from "../lib/audio";
 import { submitLog } from "../lib/log-queue";
 import { acquireWakeLock, releaseWakeLock } from "../lib/wake-lock";
 import {
+  back,
+  backTo,
   buildTimeline,
   initialState,
   jumpToFinal,
@@ -203,7 +207,7 @@ function ReadyScreen({ rx, lever, restMode, onRounds, onLever, onRestMode, onSta
                   : (rx.time_label ?? "+1:00 each round")}
                 {rx.default === lv && <span className="chip rc-default">default</span>}
               </span>
-              <span className="rc-option-body mono">{summaryLine(o)}</span>
+              <span className="rc-option-body mono">{summaryLine(o, unitOf(rx))}</span>
               {!o.ok && <span className="rc-option-why">{o.reason}</span>}
             </button>
           );
@@ -212,7 +216,7 @@ function ReadyScreen({ rx, lever, restMode, onRounds, onLever, onRestMode, onSta
       <button type="button" data-testid="rc-option-repeat"
         className={`btn rc-repeat${lever === "repeat" ? " rc-option--on" : ""}`}
         onClick={() => onLever("repeat")}>
-        Same as last time · <span className="mono">{summaryLine(rx.options.repeat)}</span>
+        Same as last time · <span className="mono">{summaryLine(rx.options.repeat, unitOf(rx))}</span>
       </button>
       <p className="desc dim" data-testid="rc-why">{rx.why}</p>
       {rx.extrapolated_note && (
@@ -251,6 +255,12 @@ function ReadyScreen({ rx, lever, restMode, onRounds, onLever, onRestMode, onSta
 
 // ---------------------------------------------------------------------------
 
+/** The same colours as the lifts: green works, brown changes over or rests. */
+const TINT: Record<RcItem["kind"], string> = {
+  row: "tint--work", station: "tint--work", rest: "tint--rest", move: "tint--rest", get_set: "tint--rest",
+  cooldown: "tint--cooldown", record: "",
+};
+
 type LogStatus = "idle" | "ok" | "queued" | "error";
 
 export function RunScreen({ rx, lever, restMode, owner, onDone, done, onExit }: {
@@ -272,7 +282,9 @@ export function RunScreen({ rx, lever, restMode, owner, onDone, done, onExit }: 
   /** Ladder: the monitor's total from the final card, for the summary row. */
   const totalMetersRef = useRef<number | null>(null);
   const [ladderSaved, setLadderSaved] = useState<number | null>(null);
-  const audio = useSyncExternalStore(subscribeAudio, audioStatus, audioStatus);
+  const stacked = useStacked();
+  const [listOpen, setListOpen] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   const commit = useCallback((s: RcState) => { stateRef.current = s; setState(s); }, []);
 
@@ -432,78 +444,98 @@ export function RunScreen({ rx, lever, restMode, owner, onDone, done, onExit }: 
   const roundLabel = item.round != null ? `Round ${item.round}/${target.length}`
     : item.kind === "record" ? "Record" : "Cool-down";
 
+  const recording = item.kind === "record";
+  const rows: ListRow[] = items.map((it, i) => ({
+    label: it.name,
+    dur: it.sec != null ? clock(it.sec) : null,
+    kind: it.kind === "rest" || it.kind === "move" || it.kind === "get_set" ? "rest"
+      : it.kind === "cooldown" ? "cooldown" : "exercise",
+    section: i === 0 || it.round !== items[i - 1].round
+      ? { title: it.round != null ? `Round ${it.round}` : "Finish", kind: it.round != null ? "circuit" : "cooldown" }
+      : null,
+  }));
+  const pause = () => {
+    commit(togglePause(items, stateRef.current));
+    lastRef.current = performance.now();
+    if (stateRef.current.paused) stopSpeech();
+  };
+  const go = (r: { state: RcState; events: RcEvent[] }) => { commit(r.state); handle(r.events); };
+  // The rower and ladders end on their one record card. The circuit records each
+  // round as it goes, so ending it only needs the summary.
+  const hasFinal = items.some((i) => i.kind === "record" && i.round == null);
+  const end = () => {
+    if (hasFinal) return go(jumpToFinal(items, stateRef.current, Date.now()));
+    if (!stateRef.current.paused) pause();
+    setAsking(true);
+  };
+  const fig = recording ? null : figureFor(items, state.index, MACHINE_FIGURE[rx.kind]);
+
   return (
-    <div className={`screen rc-run rc-run--${item.kind}${state.paused ? " rc-run--paused" : ""}`}
-      data-testid="rc-run" data-kind={item.kind} data-index={state.index}
-      onClick={(e) => {
-        if (item.kind === "record") return;
-        if ((e.target as HTMLElement).closest("[data-no-tap]")) return;
-        commit(togglePause(items, stateRef.current));
-        lastRef.current = performance.now();
-        if (!stateRef.current.paused) stopSpeech();
-      }}>
-      <div className="rc-head">
-        <span data-testid="rc-round">{roundLabel}</span>
-        <span className="mono dim">{clock(Math.floor(state.elapsedMs / 1000))}</span>
-        {audio !== "unsupported" && (
-          <button type="button" className="badge badge--button" data-no-tap
-            onClick={() => { toggleMuted(); if (isMuted()) stopSpeech(); }}
-            aria-label={isMuted() ? "Muted — tap for sound" : "Sound on — tap to mute"}>
-            {isMuted() ? "🔇" : "🔊"}
-          </button>
-        )}
-      </div>
-
-      {item.kind === "record" && item.round == null ? (
-        <FinalCard
-          rx={rx} target={target} rounds={rowedRounds(items, state)}
-          suggested={Object.fromEntries(rowedRounds(items, state).map((r) => [r, suggestDnf(items, state, r)]))}
-          elapsedSec={Math.floor(state.stageMs / 1000)}
-          onSave={(spms, total, dnfs) => void onSaveFinal(spms, total, dnfs)}
-        />
-      ) : item.kind === "record" && item.round != null ? (
-        <RecordCard
-          key={item.round}
-          rx={rx} round={item.round} target={target[item.round - 1]}
-          stations={rx.stations[item.round - 1] ?? []}
-          suggested={suggestDnf(items, state, item.round)}
-          entries={entries} elapsedSec={Math.floor(state.stageMs / 1000)}
-          onSave={(e) => void onSave(e)}
-        />
-      ) : (
-        <div className="rc-body">
-          {(() => {
-            const fig = figureFor(items, state.index, MACHINE_FIGURE[rx.kind]);
-            return fig ? <MoveFigure name={fig} className="rc-figure" /> : null;
-          })()}
-          <div className="rc-name" data-testid="rc-name">{item.name}</div>
-          {item.spm != null && (
-            <div className="rc-spm mono" data-testid="rc-spm">
-              {item.spm}<span className="rc-spm-unit">{unitOf(rx)}</span>
+    <SessionShell
+      className={TINT[item.kind]}
+      label={roundLabel}
+      labelTestId="rc-round"
+      clock={`Total ${clock(Math.floor(state.elapsedMs / 1000))}`}
+      stacked={stacked}
+      paused={state.paused}
+      progress={item.sec ? state.stageMs / (item.sec * 1000) : null}
+      list={<SessionList rows={rows} index={state.index} collapsed={stacked && !listOpen}
+                         onToggleCollapsed={stacked ? () => setListOpen((o) => !o) : undefined} />}
+      stageClass="stage"
+      stage={{
+        "data-testid": "rc-run", "data-kind": item.kind, "data-index": state.index,
+        onClick: () => { if (!recording && !asking) pause(); },
+        children: item.kind === "record" && item.round == null ? (
+          <FinalCard
+            rx={rx} target={target} rounds={rowedRounds(items, state)}
+            suggested={Object.fromEntries(rowedRounds(items, state).map((r) => [r, suggestDnf(items, state, r)]))}
+            elapsedSec={Math.floor(state.stageMs / 1000)}
+            onSave={(spms, total, dnfs) => void onSaveFinal(spms, total, dnfs)}
+          />
+        ) : item.kind === "record" && item.round != null ? (
+          <RecordCard
+            key={item.round}
+            rx={rx} round={item.round} target={target[item.round - 1]}
+            stations={rx.stations[item.round - 1] ?? []}
+            suggested={suggestDnf(items, state, item.round)}
+            entries={entries} elapsedSec={Math.floor(state.stageMs / 1000)}
+            onSave={(e) => void onSave(e)}
+          />
+        ) : (
+          <>
+            <div className="glance-strength stage-in" key={state.index}>
+              <div className="glance-name" data-testid="rc-name">{item.name}</div>
+              {item.cue && <div className="glance-desc">{item.cue}</div>}
+              {fig && <Figure name={fig} />}
+              <StageCards cards={[
+                ...(item.spm != null
+                  ? [{ label: unitOf(rx) === "bpm" ? "Heart rate" : "Pace", value: String(item.spm),
+                       unit: unitOf(rx), testId: "rc-spm", accent: true }] : []),
+                { label: "Time left", value: left != null ? clock(left) : "–", testId: "rc-clock" },
+              ]} />
+              <div className="stage-next" data-testid="rc-next">{next ? `Next: ${next.name}` : "Last one"}</div>
             </div>
-          )}
-          <div className="rc-clock mono" data-testid="rc-clock">{left != null ? clock(left) : ""}</div>
-          {item.cue && <div className="rc-cue">{item.cue}</div>}
-          <button type="button" className="btn rc-skip" data-no-tap data-testid="rc-skip"
-            onClick={() => {
-              const { state: s2, events } = skip(items, stateRef.current, Date.now());
-              commit(s2); handle(events);
-            }}>Skip ›</button>
-          {(rx.kind === "ladder" || rx.kind === "sprints") && (
-            <button type="button" className="btn rc-skip rc-end" data-no-tap data-testid="rc-end-early"
-              onClick={() => {
-                const { state: s2, events } = jumpToFinal(items, stateRef.current, Date.now());
-                commit(s2); handle(events);
-              }}>End early — record</button>
-          )}
-        </div>
-      )}
-
-      <div className="rc-next" data-testid="rc-next">
-        {next ? `Next: ${next.name}` : "Last one"}
-      </div>
-      {state.paused && <div className="flow-paused" data-testid="rc-paused">Paused — tap to resume</div>}
-    </div>
+            {asking
+              ? <EndAsk onKeep={() => { setAsking(false); if (stateRef.current.paused) pause(); }}
+                        onEnd={() => {
+                          stopSpeech();
+                          void releaseWakeLock();
+                          void logSummary(false);   // before done: it did not run to the end
+                          onDone();
+                        }} />
+              : state.paused && (
+                <div className="stage-over stage-over--paused" data-testid="rc-paused">Paused — tap to resume</div>
+              )}
+          </>
+        ),
+      }}
+      controls={<SessionControls
+        onPrev={() => go(back(items, stateRef.current, Date.now()))}
+        prevDisabled={asking || backTo(items, state) == null}
+        paused={state.paused} onPause={pause} pauseDisabled={recording || asking}
+        onSkip={() => go(skip(items, stateRef.current, Date.now()))} skipDisabled={recording || asking}
+        onEnd={end} endLabel={hasFinal ? "End + record" : "End"} />}
+    />
   );
 }
 

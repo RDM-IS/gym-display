@@ -1,4 +1,4 @@
-import type {
+import type { PrepStage,
   Blocks,
   CircuitBlocks,
   CircuitSegment,
@@ -27,6 +27,8 @@ import { segmentRounds, segmentsInUse } from "./segments";
 export type StepKind = "warmup" | "exercise" | "rest" | "cooldown";
 
 export interface Step {
+  /** PREP-STAGES: the line under a warm-up or cool-down stage's name. */
+  note?: string;
   kind: StepKind;
   label: string;
   duration_sec: number;
@@ -184,17 +186,21 @@ function endSection(sec: Section, b: Builder): void {
   sec.endIndex = b.steps.length - 1;
 }
 
+/** A warm-up or cool-down: its stages when the row has them, else the one line
+ * of text timed from its leading minutes. */
+function appendPrep(b: Builder, kind: "warmup" | "cooldown", word: string, text: string | null | undefined,
+                    stages: PrepStage[] | null | undefined, fallbackSec: number): void {
+  if (!text && !stages?.length) return;
+  const list = stages?.length ? stages
+    : [{ name: text!, duration_sec: parseLeadingMinutes(text!, fallbackSec) }];
+  const sec = startSection(b, kind, `${formatMin(list.reduce((a, x) => a + x.duration_sec, 0))} ${word}`);
+  for (const x of list) b.steps.push({ kind, label: x.name, duration_sec: x.duration_sec, note: x.note || undefined });
+  endSection(sec, b);
+}
+
 function buildCircuit(b: Builder, blocks: CircuitBlocks): void {
   // Warmup (text → leading minutes).
-  if (blocks.warmup) {
-    const sec = startSection(b, "warmup", `${formatMin(parseLeadingMinutes(blocks.warmup, DEFAULT_STRENGTH_WARMUP_SEC))} warmup`);
-    b.steps.push({
-      kind: "warmup",
-      label: blocks.warmup,
-      duration_sec: parseLeadingMinutes(blocks.warmup, DEFAULT_STRENGTH_WARMUP_SEC),
-    });
-    endSection(sec, b);
-  }
+  appendPrep(b, "warmup", "warmup", blocks.warmup, blocks.warmup_stages, DEFAULT_STRENGTH_WARMUP_SEC);
 
   // Circuit body — ONE pass with totalRounds metadata. A segmented circuit
   // (FULLBODY-1) is one body per segment, in order, each with its own rounds.
@@ -214,15 +220,7 @@ function buildCircuit(b: Builder, blocks: CircuitBlocks): void {
   }
 
   // Cooldown.
-  if (blocks.cooldown) {
-    const sec = startSection(b, "cooldown", `${formatMin(parseLeadingMinutes(blocks.cooldown, DEFAULT_STRENGTH_COOLDOWN_SEC))} cool down`);
-    b.steps.push({
-      kind: "cooldown",
-      label: blocks.cooldown,
-      duration_sec: parseLeadingMinutes(blocks.cooldown, DEFAULT_STRENGTH_COOLDOWN_SEC),
-    });
-    endSection(sec, b);
-  }
+  appendPrep(b, "cooldown", "cool down", blocks.cooldown, blocks.cooldown_stages, DEFAULT_STRENGTH_COOLDOWN_SEC);
 
   appendMobility(b, blocks.mobility_min, blocks.mobility_focus);
 

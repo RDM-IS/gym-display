@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { ArcArrow, Floor, Head, Limb, Torso } from "../poses/figure";
+import { ArcArrow, Floor, Head, Limb, Torso, VIEW_W } from "../poses/figure";
+import { DRAWINGS, Quadruped } from "../poses/drawings";
 
 // ---------------------------------------------------------------------------
 // BW-CIRCUIT movement figures — ORIGINAL line drawings for gym-display, built
@@ -547,6 +548,56 @@ const forearmPlank = () => (
 ROW_CIRCUIT_MOVES["forearm plank"] = { cycle: 4, frames: [forearmPlank, forearmPlank] };
 
 Object.assign(MOVES, ROW_CIRCUIT_MOVES);
+
+// ── Mobility (2026-12-23): the same bodies as the still drawings, moving. ───
+const hips9090 = () => (
+  <>
+    <Head at={[200, 112]} />
+    <Limb p={[[172, 142], [228, 142]]} w={12} />
+    <Torso neck={[200, 142]} hip={[200, 178]} />
+    <Limb p={[[176, 178], [224, 178]]} w={12} />
+    <Limb p={[[174, 146], [158, 154], [144, 162]]} />
+    <Limb p={[[226, 146], [250, 158], [270, 172]]} />
+    <Limb p={[[184, 182], [106, 208], [98, 158]]} />
+    <Limb p={[[216, 180], [224, 238], [158, 250]]} />
+  </>
+);
+const ankleRock = (knee: readonly [number, number], hand: readonly [number, number]) => () => (
+  <>
+    <Floor />
+    <Limb p={[[182, 222], [136, 262], [92, 266]]} far />
+    <Limb p={[[186, 220], [140, 262], [96, 266]]} />
+    <Limb p={[[192, 220], knee, [278, 262], [296, 266]]} />
+    <Torso neck={[192, 138]} hip={[188, 218]} />
+    <Head at={[196, 116]} />
+    <Limb p={[[194, 144], [236, 178], hand]} />
+  </>
+);
+const MOBILITY_MOVES: Record<string, Move> = {
+  "cat-cow": { cycle: 5, frames: [
+    () => <><Quadruped bow={[232, 150]} /><Head at={[300, 224]} /></>,
+    () => <><Quadruped bow={[232, 254]} /><Head at={[300, 172]} /></>,
+  ] },
+  "90/90 hip switch": { cycle: 4, frames: [
+    hips9090,
+    () => <g transform={`translate(${VIEW_W} 0) scale(-1 1)`}>{hips9090()}</g>,
+  ] },
+  "thread the needle": { cycle: 5, frames: [
+    // Open: the arm reaches up, chest turning with it.
+    () => (
+      <>
+        <Quadruped bow={[232, 200]} />
+        <Head at={[308, 186]} />
+        <Limb p={[[286, 198], [276, 146], [268, 96]]} />
+      </>
+    ),
+    () => DRAWINGS["thread the needle"].art(),
+  ] },
+  "ankle rocks": { cycle: 3, frames: [
+    ankleRock([264, 212], [258, 204]), ankleRock([300, 214], [294, 206]),
+  ] },
+};
+Object.assign(MOVES, MOBILITY_MOVES);
 
 /** The figure a movement name resolves to, or null when it has none yet. */
 export function moveFor(name: string): Move | null {

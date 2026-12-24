@@ -329,12 +329,12 @@ describe("Back, Skip and End buttons", () => {
 
   it("skips and goes back, and neither tap pauses", async () => {
     start();
-    expect((screen.getByRole("button", { name: "Previous pose" }) as HTMLButtonElement).disabled).toBe(true);
-    const skip = screen.getByRole("button", { name: "Skip this pose" });
+    expect((screen.getByRole("button", { name: "Previous step" }) as HTMLButtonElement).disabled).toBe(true);
+    const skip = screen.getByRole("button", { name: "Skip to next" });
     fireEvent.pointerDown(skip, { pointerId: 1 }); fireEvent.pointerUp(skip, { pointerId: 1 }); fireEvent.click(skip);
-    tap("Skip this pose");
+    tap("Skip to next");
     expect(at()).toBe("2");
-    tap("Previous pose");
+    tap("Previous step");
     expect(at()).toBe("1");
     expect(screen.queryByTestId("flow-paused")).toBeNull();
   });
@@ -342,13 +342,13 @@ describe("Back, Skip and End buttons", () => {
   it("End asks first, holds the clock, and Keep going resumes", async () => {
     start();
     await advance(60_000);
-    tap("End yoga");
+    tap("End");
     const left = screen.getByTestId("flow-clock").textContent;
     await advance(30_000);
     expect(screen.getByTestId("flow-clock").textContent).toBe(left);
     tap("Keep going");
     await advance(5_000);
-    expect(screen.queryByTestId("flow-ask")).toBeNull();
+    expect(screen.queryByTestId("end-ask")).toBeNull();
     expect(screen.getByTestId("flow-clock").textContent).not.toBe(left);
     expect(posted).toHaveLength(0);
   });
@@ -356,7 +356,7 @@ describe("Back, Skip and End buttons", () => {
   it("ended before half is partial; after half it counts; either is saved once", async () => {
     start();
     await advance(300_000);
-    tap("End yoga"); tap("End and save");
+    tap("End"); tap("End and save");
     await advance(1000);
     expect(screen.getByTestId("flow-done").textContent).toContain("ended early");
     expect(screen.getByTestId("flow-log-status").textContent).toContain("Logged");
@@ -364,7 +364,7 @@ describe("Back, Skip and End buttons", () => {
     cleanup(); posted = [];
     start();
     await advance(TOTAL_MS / 2 + 10_000);
-    tap("End yoga"); tap("End and save");
+    tap("End"); tap("End and save");
     await advance(1000);
     expect(summaries()).toEqual(["recovery_flow: complete 16 min"]);
   });
@@ -372,7 +372,7 @@ describe("Back, Skip and End buttons", () => {
   it("skipping to the end is not a finished flow", async () => {
     start();
     await advance(10_000);
-    for (let i = 0; i < ITEMS.length; i++) tap("Skip this pose");
+    for (let i = 0; i < ITEMS.length; i++) tap("Skip to next");
     await advance(1000);
     expect(summaries()).toEqual(["recovery_flow: partial 0 of 32 min"]);
   });

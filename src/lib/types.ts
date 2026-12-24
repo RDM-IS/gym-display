@@ -197,8 +197,18 @@ export interface CircuitSegment {
   rest_between_rounds_sec: number;
 }
 
+export interface PrepStage {
+  name: string;
+  duration_sec: number;
+  note?: string;
+}
+
 export interface CircuitBlocks extends BlocksBase {
   type: "circuit";
+  /** PREP-STAGES: the warm-up / cool-down as separate things to do, each with
+   * its own time. The text line stays as the one-line summary. */
+  warmup_stages?: PrepStage[] | null;
+  cooldown_stages?: PrepStage[] | null;
   warmup?: string | null;
   /** With `segments`, this is the largest segment's rounds, kept for older
    * consumers — ignore it when segments are present. */

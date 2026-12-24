@@ -353,7 +353,7 @@ function QuickStart({ rec, location, today, nextStrength, strengthErr, onLaunch,
       <div className="quick-row" role="group" aria-label="Cardio">
         {onOpenRowLadder && (
           <button type="button" className={cls("row")} data-testid="quick-row" onClick={onOpenRowLadder}>
-            <span className="quick-name">Row</span>{tag("row")}<span className="quick-sub">ladder · spm</span>
+            <span className="quick-name">Row</span>{tag("row")}<span className="quick-sub">ladder · stroke rate</span>
           </button>
         )}
         {onOpenRowCircuit && (
@@ -365,10 +365,10 @@ function QuickStart({ rec, location, today, nextStrength, strengthErr, onLaunch,
         {onOpenLadder && (
           <>
             <button type="button" className={cls("ride")} data-testid="quick-ride" onClick={() => onOpenLadder("ride")}>
-              <span className="quick-name">Ride</span>{tag("ride")}<span className="quick-sub">ladder · bpm</span>
+              <span className="quick-name">Ride</span>{tag("ride")}<span className="quick-sub">ladder · heart rate</span>
             </button>
             <button type="button" className={cls("run")} data-testid="quick-run" onClick={() => onOpenLadder("run")}>
-              <span className="quick-name">Run</span>{tag("run")}<span className="quick-sub">ladder · bpm</span>
+              <span className="quick-name">Run</span>{tag("run")}<span className="quick-sub">ladder · heart rate</span>
             </button>
           </>
         )}

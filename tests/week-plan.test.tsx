@@ -121,7 +121,7 @@ describe("sprints", () => {
       await act(async () => { fireEvent.click(screen.getByTestId("sprints-start")); });
       await act(async () => { await vi.advanceTimersByTimeAsync((10 + 300 + 120 + 30) * 1000); });
       expect(screen.getByTestId("rc-name").textContent).toBe("Recover at 18");
-      await act(async () => { fireEvent.click(screen.getByTestId("rc-end-early")); });
+      await act(async () => { fireEvent.click(screen.getByTestId("session-end")); });
       await act(async () => { fireEvent.click(screen.getByTestId("rc-save-final")); await vi.advanceTimersByTimeAsync(500); });
       const rows = posts.filter((p) => p.log_type === "cardio_block");
       expect(rows).toHaveLength(1);

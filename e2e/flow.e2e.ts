@@ -411,10 +411,10 @@ test("Back, Skip and End are on screen in every state, and work", async ({ page 
   await mockApi(page, HOME_PLAN);
   await page.goto("/");
   await page.getByRole("button", { name: "Start", exact: true }).tap();
-  const skip = page.getByRole("button", { name: "Skip this pose" });
+  const skip = page.getByRole("button", { name: "Skip to next" });
   const vp = page.viewportSize()!;
-  for (const name of ["Previous pose", "Skip this pose", "End yoga"]) {
-    const b = (await page.getByRole("button", { name }).boundingBox())!;
+  for (const name of ["Previous step", "Skip to next", "End"]) {
+    const b = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
     expect(b.height, name).toBeGreaterThanOrEqual(56);
     expect(b.x + b.width, name).toBeLessThanOrEqual(vp.width);
   }
@@ -424,8 +424,8 @@ test("Back, Skip and End are on screen in every state, and work", async ({ page 
   await shot(page, "flow-controls-switch");
   await skip.tap();
   await shot(page, "flow-controls-pose");
-  await page.getByRole("button", { name: "End yoga" }).tap();
-  await expect(page.getByTestId("flow-ask")).toBeVisible();
+  await page.getByRole("button", { name: "End" }).tap();
+  await expect(page.getByTestId("end-ask")).toBeVisible();
   await shot(page, "flow-controls-end");
   await page.getByRole("button", { name: "End and save" }).tap();
   await expect(page.getByTestId("flow-log-status")).toContainText("Logged");

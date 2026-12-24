@@ -314,7 +314,7 @@ DRAWINGS["seated meditation"] = DRAWINGS["easy pose"];
 // ---------------------------------------------------------------------------
 
 /** Hands-and-knees base, bowed up (cat) or down (cow) by `bow`. */
-function Quadruped({ bow }: { bow: readonly [number, number] }) {
+export function Quadruped({ bow }: { bow: readonly [number, number] }) {
   return (
     <>
       <Floor />

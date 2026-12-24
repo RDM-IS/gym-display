@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import SessionList, { type ListRow } from "../components/SessionList";
+import { EndAsk, SessionControls, SessionShell, useStacked } from "../components/SessionShell";
 import MusicPlayer from "../components/MusicPlayer";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import Stepper from "../components/Stepper";
@@ -17,12 +19,8 @@ import {
   watchVoices,
 } from "../lib/voice";
 import {
-  audioStatus,
-  isMuted,
   speak,
   stopSpeech,
-  subscribeAudio,
-  toggleMuted,
   unlockAudio,
   unlockSpeech,
 } from "../lib/audio";
@@ -46,6 +44,7 @@ import {
   type FlowState,
 } from "../lib/flow";
 import { submitLog } from "../lib/log-queue";
+import { useTightFigure } from "../lib/use-tight-figure";
 import { detectSwipe } from "../lib/use-swipe";
 import { acquireWakeLock, releaseWakeLock } from "../lib/wake-lock";
 import { formatPlanDate } from "../lib/format";
@@ -77,7 +76,7 @@ function now(): number {
  * length read from the seeded table, with the short cue; then the hold.
  * Switch sides and round changes keep their own screens. No tones anywhere —
  * voice only. Logs complete / partial by itself. Tap to pause (transitions
- * too). Back, Skip and End are buttons in the header (Ryan, 2026-12-23: "can
+ * too). Back, Skip and End are buttons in the bottom row (Ryan, 2026-12-23: "can
  * pause, but not skip or end"); a swipe still skips. All optional. */
 // MUSIC-1: the player is mounted by the WRAPPER, not inside FlowFlow below.
 // FlowScreen returns a different tree for each phase (invalid / ready / running)
@@ -126,7 +125,6 @@ function FlowRun({ plan, onRunningChange, onNavigate }: Props) {
   const [phase, setPhase] = useState<Phase>("ready");
   const [state, setState] = useState<FlowState>(initialFlowState);
   const [logStatus, setLogStatus] = useState<LogStatus>("idle");
-  const audio = useSyncExternalStore(subscribeAudio, audioStatus, audioStatus);
 
   const stateRef = useRef(state);
   const phaseRef = useRef(phase);
@@ -134,6 +132,10 @@ function FlowRun({ plan, onRunningChange, onNavigate }: Props) {
   const autoPausedRef = useRef(false);
   const partialLoggedRef = useRef(false);
   const completeLoggedRef = useRef(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useTightFigure(bodyRef, `${phase}${state.index}`);
+  const stacked = useStacked();
+  const [listOpen, setListOpen] = useState(false);
   const [asking, setAsking] = useState(false);   // "End yoga?"
   const pointerRef = useRef<{ x: number; y: number; t: number; id: number } | null>(null);
 
@@ -426,113 +428,102 @@ function FlowRun({ plan, onRunningChange, onNavigate }: Props) {
     ? `Round ${item.round}/${item.totalRounds}`
     : item.kind === "pre" ? "Before round 1" : "Close";
 
+  const cur = item.duration_sec && !moving ? item.duration_sec : item.transitionSec;
+  const rows: ListRow[] = items.map((it, i) => ({
+    label: it.name,
+    dur: formatClock(it.duration_sec),
+    kind: it.kind === "pose" ? "exercise" : "warmup",
+    meta: it.side,
+    section: i === 0 || it.kind !== items[i - 1].kind || it.round !== items[i - 1].round
+      ? { title: it.kind === "pose" ? `Round ${it.round}` : it.kind === "pre" ? "Settle in" : "Close",
+          kind: it.kind === "pose" ? "circuit" : "warmup" }
+      : null,
+  }));
+
   return (
-    <div
-      className={`screen flow-run${state.paused ? " flow-run--paused" : ""}${moving ? " flow-run--moving" : ""}`}
-      data-testid="flow-run"
-      data-index={state.index}
-      data-stage={state.stage}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      onPointerCancel={() => { pointerRef.current = null; }}
-    >
-      <div className="flow-head">
-        <span className="flow-round" data-testid="flow-round">{roundLabel}</span>
-        <span className="mono dim">{formatClock(remainingTotalSec(items, state))} left</span>
-        <div className="flow-controls" data-no-swipe onPointerUp={(e) => e.stopPropagation()}>
-          <button type="button" className="btn" aria-label="Previous pose" disabled={state.index === 0}
-                  onClick={() => skip(-1)}>◀ Back</button>
-          <button type="button" className="btn" aria-label="Skip this pose" onClick={() => skip(1)}>Skip ▶</button>
-          <button type="button" className="btn" aria-label="End yoga" onClick={askEnd}>End</button>
-        {audio !== "unsupported" && (
-          <button
-            type="button"
-            className="badge badge--button flow-mute"
-            data-no-swipe
-            onPointerUp={(e) => e.stopPropagation()}
-            onClick={() => { toggleMuted(); if (isMuted()) stopSpeech(); }}
-            aria-label={isMuted() ? "Muted — tap for sound" : "Sound on — tap to mute"}
-          >
-            {isMuted() ? "🔇" : "🔊"}
-          </button>
-        )}
-        </div>
-      </div>
-
-      <div className={`flow-body${hasPoseArt(item.name) ? " flow-body--figure" : ""}`}
-           data-testid="flow-body">
-        {/* The figure's box is sized by CSS before it paints, and the SVG is
-            inline (nothing to load), so the text never moves under it. */}
-        <PoseFigure name={item.name} side={item.side} className="flow-figure" />
-        <div className="flow-text">
-          {item.step && <div className="flow-step mono dim">Step {item.step}</div>}
-          <div className="flow-name" data-testid="flow-name">{item.name}</div>
-          {item.sideLabel && (
-            <div className="flow-side" data-testid="flow-side">{item.sideLabel}</div>
-          )}
-          {/* YOGA-5: the display spelling, smaller, under the English name and
-              side. The voice says the phonetic form, which is never shown. */}
-          {item.sanskrit && (
-            <div className="flow-sanskrit" data-testid="flow-sanskrit">{item.sanskrit}</div>
-          )}
-          {/* Keeps its line during the hold (just hidden) so the name and
-              figure don't jump when the transition ends. */}
-          <div className={`flow-move${moving ? "" : " flow-move--idle"}`}
-               data-testid={moving ? "flow-move" : undefined} aria-hidden={!moving}>
-            Move into position
-          </div>
-          <div className={`flow-clock mono${moving ? " flow-clock--moving" : ""}`}
-               data-testid="flow-clock">
-            {moving ? secLeft : formatClock(secLeft)}
-          </div>
-          {item.cue && <div className="flow-cue">{item.cue}</div>}
-          {item.easier && <div className="flow-easier">Easier: {item.easier}</div>}
-        </div>
-      </div>
-
-      {/* Always there — for the whole hold and the transition — so it never
-          appears or disappears mid-pose. */}
-      <div className="flow-next" data-testid="flow-next">
-        {next ? (
+    <SessionShell
+      className="flow-run"
+      label={roundLabel}
+      labelTestId="flow-round"
+      clock={`${formatClock(remainingTotalSec(items, state))} left`}
+      stacked={stacked}
+      paused={state.paused}
+      progress={cur > 0 ? 1 - secLeft / cur : null}
+      list={<SessionList rows={rows} index={state.index} collapsed={stacked && !listOpen}
+                         onToggleCollapsed={stacked ? () => setListOpen((o) => !o) : undefined} />}
+      stageClass="stage"
+      stage={{
+        "data-testid": "flow-run", "data-index": state.index, "data-stage": state.stage,
+        onPointerDown, onPointerUp, onPointerCancel: () => { pointerRef.current = null; },
+        children: (
           <>
-            <span className="flow-next-thumb-slot" aria-hidden="true">
-              <PoseFigure name={next.name} side={next.side} className="pose-thumb flow-next-thumb" />
-            </span>
-            <span data-testid="flow-next-title">Next: {next.title}</span>
-          </>
-        ) : (
-          <span data-testid="flow-next-title">Last one — the flow ends after this</span>
-        )}
-      </div>
+            <div ref={bodyRef} className={`flow-body${hasPoseArt(item.name) ? " flow-body--figure" : ""}`}
+                 data-testid="flow-body">
+              {/* The figure's box is sized by CSS before it paints, and the SVG is
+                  inline (nothing to load), so the text never moves under it. */}
+              <PoseFigure name={item.name} side={item.side} className="flow-figure" />
+              <div className="flow-text">
+                <div className="flow-name" data-testid="flow-name">{item.name}</div>
+                {item.sideLabel && (
+                  <div className="flow-side" data-testid="flow-side">{item.sideLabel}</div>
+                )}
+                {/* YOGA-5: the display spelling, smaller, under the English name and
+                    side. The voice says the phonetic form, which is never shown. */}
+                {item.sanskrit && (
+                  <div className="flow-sanskrit" data-testid="flow-sanskrit">{item.sanskrit}</div>
+                )}
+                {/* Keeps its line during the hold (just hidden) so the name and
+                    figure don't jump when the transition ends. */}
+                <div className={`flow-move${moving ? "" : " flow-move--idle"}`}
+                     data-testid={moving ? "flow-move" : undefined} aria-hidden={!moving}>
+                  Move into position
+                </div>
+                <div className={`flow-clock mono${moving ? " flow-clock--moving" : ""}`}
+                     data-testid="flow-clock">
+                  {moving ? secLeft : formatClock(secLeft)}
+                </div>
+                {item.cue && <div className="flow-cue">{item.cue}</div>}
+                {item.easier && <div className="flow-easier">Easier: {item.easier}</div>}
+              </div>
+            </div>
 
-      {moving && item.switchBefore && (
-        <div className="flow-switch" data-testid="flow-switch" role="status">
-          <div className="flow-switch-title">Switch sides</div>
-          <PoseFigure name={item.name} side={item.side} className="flow-switch-figure" />
-          <div className="flow-switch-next">{item.name} · {item.sideLabel}</div>
-          <div className="flow-move">Move into position · <span className="mono">{secLeft}</span></div>
-        </div>
-      )}
-      {moving && item.roundStart && (
-        <div className="flow-switch flow-roundcard" data-testid="flow-round-change" role="status">
-          <div className="flow-switch-title">Round {item.round}</div>
-          <PoseFigure name={item.name} side={item.side} className="flow-switch-figure" />
-          <div className="flow-switch-next">{item.title}</div>
-          <div className="flow-move">Move into position · <span className="mono">{secLeft}</span></div>
-        </div>
-      )}
-      {asking ? (
-        <div className="flow-paused flow-ask" data-testid="flow-ask" role="dialog" aria-label="End yoga?"
-             data-no-swipe onPointerUp={(e) => e.stopPropagation()}>
-          <div>End here?</div>
-          <div className="flow-ask-row">
-            <button type="button" className="btn" onClick={keepGoing}>Keep going</button>
-            <button type="button" className="btn btn--primary" onClick={() => { stopSpeech(); finish(); }}>End and save</button>
-          </div>
-        </div>
-      ) : state.paused && (
-        <div className="flow-paused" data-testid="flow-paused">Paused — tap to resume</div>
-      )}
-    </div>
+            {/* Always there, for the whole hold and the transition, so it never
+                appears or disappears mid-pose. */}
+            <div className="flow-next" data-testid="flow-next">
+              {next ? (
+                <>
+                  <span className="flow-next-thumb-slot" aria-hidden="true">
+                    <PoseFigure name={next.name} side={next.side} className="pose-thumb flow-next-thumb" />
+                  </span>
+                  <span data-testid="flow-next-title">Next: {next.title}</span>
+                </>
+              ) : (
+                <span data-testid="flow-next-title">Last one — the flow ends after this</span>
+              )}
+            </div>
+
+            {moving && (item.switchBefore || item.roundStart) && (
+              <div className={`stage-over flow-switch${item.switchBefore ? "" : " flow-roundcard"}`}
+                   data-testid={item.switchBefore ? "flow-switch" : "flow-round-change"} role="status">
+                <div className="flow-switch-title">{item.switchBefore ? "Switch sides" : `Round ${item.round}`}</div>
+                <PoseFigure name={item.name} side={item.side} className="flow-switch-figure" />
+                <div className="flow-switch-next">
+                  {item.switchBefore ? `${item.name} · ${item.sideLabel}` : item.title}
+                </div>
+                <div className="flow-move">Move into position · <span className="mono">{secLeft}</span></div>
+              </div>
+            )}
+            {asking
+              ? <EndAsk onKeep={keepGoing} onEnd={() => { stopSpeech(); finish(); }} />
+              : state.paused && (
+                <div className="stage-over stage-over--paused" data-testid="flow-paused">Paused — tap to resume</div>
+              )}
+          </>
+        ),
+      }}
+      controls={<SessionControls onPrev={() => skip(-1)} prevDisabled={state.index === 0 || asking}
+                                 paused={state.paused} onPause={togglePause} pauseDisabled={asking}
+                                 onSkip={() => skip(1)} skipDisabled={asking} onEnd={askEnd} />}
+    />
   );
 }
