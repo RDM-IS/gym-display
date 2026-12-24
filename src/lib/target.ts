@@ -10,6 +10,8 @@ import type { CircuitBlocks, LastLoggedEntry, Plan, PlannedExercise, SessionDayR
 //   between sessions   every set at the top of the range, or 2 past it on the
 //                      last one, or 3+ left in the tank -> one weight up
 //                      otherwise the same weight and one more rep
+//   a big jump         when the next weight would not give 8 reps, the weight
+//                      stays and reps climb past the top instead, up to 20
 //   within a session   3+ left -> one weight up · nothing left or under the
 //                      range -> one down · else the same again
 //
@@ -19,7 +21,7 @@ import type { CircuitBlocks, LastLoggedEntry, Plan, PlannedExercise, SessionDayR
 // ---------------------------------------------------------------------------
 
 export type Why = "first" | "up" | "coasted" | "rep" | "hold" | "no_effort" | "back" | "stuck" | "light" | "pain"
-  | "eased" | "set_up" | "set_same" | "set_down" | "reps_only";
+  | "eased" | "climb" | "set_up" | "set_climb" | "set_same" | "set_down" | "reps_only";
 
 export interface Target {
   /** Null = no weight to give (first time, or a lift without one). */
@@ -50,6 +52,11 @@ export interface TargetInput {
 
 const BACK_AFTER_DAYS = 28;
 const STUCK_SESSIONS = 3;
+/** 20 to 30 lb is half again as heavy, and 12 good reps do not cover it. Reps
+ * climb past the top until the next weight is within reach, up to here. */
+const REP_CEILING = 20;
+/** The fewest reps ever asked for, on the far side of a big jump. */
+const REP_FLOOR = 5;
 
 /** Weight x (1 + possible reps / 30); possible = done + what was left. */
 export function estimatedMax(weight: number, reps: number, rpe: number): number {
@@ -79,6 +86,12 @@ function atMost(w: number, ws: WeightStep): number {
   return Math.max(ws.min, Math.min(ws.max || Infinity, ws.min + Math.floor((w - ws.min) / ws.step + 1e-6) * ws.step));
 }
 
+/** The best estimate from sets with an effort on them; 0 = nothing to go on. */
+function bestEstimate(sets: readonly { weight_lbs: number | null; reps_done: number | null; rpe_actual: number | null }[]): number {
+  return Math.max(0, ...sets.map((s) => (s.weight_lbs && s.reps_done && s.rpe_actual != null
+    ? estimatedMax(s.weight_lbs, s.reps_done, s.rpe_actual) : 0)));
+}
+
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
 const hasPain = (notes: string | null | undefined) => /(^|;\s*)pain=/.test(notes ?? "");
@@ -99,6 +112,19 @@ export function targetFor(p: TargetInput): Target | null {
   const ws = weightStepFor(ex, b.load_config);
   const out = (weight: number | null, reps: number | null, why: Why, from: Target["from"]): Target =>
     ({ weight, reps, cap, lastSet, why, from });
+  const ceil = Math.max(top, REP_CEILING);
+  // One weight up: only when it still gives a real set, or once reps have
+  // climbed as far as they go. Null = not yet, more reps instead.
+  const stepUp = (w: number, max: number, repsDone: number): { weight: number; reps: number } | null => {
+    const up = stepBy(w, ws, 1);
+    if (up <= w) return null;
+    if (w === 0) return { weight: up, reps: low };              // the bar's weight is unknown, so there is no estimate
+    const can = repsAt(max, up, left);
+    if (can >= low) return { weight: up, reps: Math.min(can, top) };
+    return repsDone >= ceil ? { weight: up, reps: clamp(can, REP_FLOOR, low) } : null;
+  };
+  // More reps at the same weight: the ones he left in there, at least one.
+  const climb = (repsDone: number, rpe: number) => clamp(repsDone + Math.max(1, Math.round(10 - rpe - left)), low, ceil);
   const eased = ex.load_from != null || ex.load_note != null;
 
   // Sets done today, or logged today before a reload.
@@ -111,16 +137,22 @@ export function targetFor(p: TargetInput): Target | null {
     if (ws.loadMode === "none") return out(null, clamp(prev.reps_done, low, top), pain ? "pain" : "reps_only", from);
     if (ws.loadMode !== "numeric" || prev.weight_lbs == null) return null;
     const w = prev.weight_lbs;
-    const same = clamp(prev.reps_done, low, top);
+    // Under the range on the far side of a big jump: build it, don't go back.
+    const down = stepBy(w, ws, -1);
+    const bigGap = down < w * 0.75;
+    const same = clamp(prev.reps_done, bigGap ? Math.min(low, Math.max(REP_FLOOR, prev.reps_done)) : low, light || eased ? top : ceil);
     if (pain) return out(w, same, "pain", from);
     if (light || eased || prev.rpe_actual == null) return out(w, same, light ? "light" : eased ? "eased" : "no_effort", from);
     const max = estimatedMax(w, prev.reps_done, prev.rpe_actual);
     if (prev.rpe_actual <= 7) {
-      const up = stepBy(w, ws, 1);
-      if (up > w && repsAt(max, up, left) >= low) return out(up, clamp(repsAt(max, up, left), low, top), "set_up", from);
+      // What he lifted last time counts too: after a break the weight starts
+      // low, and one light set says less about him than his last real session.
+      const known = Math.max(max, bestEstimate(today), bestEstimate(p.last?.sets ?? []));
+      const up = stepUp(w, known, prev.reps_done);
+      if (up) return out(up.weight, up.reps, "set_up", from);
+      return out(w, climb(prev.reps_done, prev.rpe_actual), "set_climb", from);
     }
-    if (prev.rpe_actual >= 10 || prev.reps_done < low) {
-      const down = stepBy(w, ws, -1);
+    if (prev.rpe_actual >= 10 || (prev.reps_done < low && !bigGap)) {
       if (down < w) return out(down, clamp(repsAt(max, down, left), low, top), "set_down", from);
     }
     return out(w, same, "set_same", from);
@@ -167,11 +199,12 @@ export function targetFor(p: TargetInput): Target | null {
   if (hasPain(entry.notes) || past[0]?.pain) return out(here, clamp(reps, low, top), "pain", from);
   if (light) return out(here, clamp(Math.min(reps, top) - 2, low, top), "light", from);
   if (best.rpe_actual == null) return out(here, atSame ?? clamp(reps, low, top), "no_effort", from);
-  const up = stepBy(here, ws, 1);
   const earned = (atW.length > 1 && atW.every((s) => s.reps_done! >= top)) || reps >= top + 2;
   const coasted = atW.every((s) => s.rpe_actual != null && s.rpe_actual <= 7);
-  if (up > here && (earned || (coasted && repsAt(max, up, left) >= low))) {
-    return out(up, aim(up), earned ? "up" : "coasted", from);
+  if ((earned || coasted) && here === W) {
+    const up = stepUp(here, max, Math.min(...atW.map((s) => s.reps_done!)));
+    if (up) return out(up.weight, up.reps, earned ? "up" : "coasted", from);
+    if (stepBy(here, ws, 1) > here) return out(here, climb(reps, best.rpe_actual), "climb", from);
   }
   const run = past.slice(0, STUCK_SESSIONS);
   if (run.length === STUCK_SESSIONS && run.every((d) => d.weight === W) && run[0].reps <= run[STUCK_SESSIONS - 1].reps
@@ -180,7 +213,9 @@ export function targetFor(p: TargetInput): Target | null {
     if (w < here) return out(w, aim(w), "stuck", from);
   }
   if (atSame != null) return out(here, atSame, "hold", from);
-  return reps >= top ? out(here, top, "hold", from) : out(here, clamp(reps + 1, low, top), "rep", from);
+  if (reps >= top) return out(here, clamp(reps, top, ceil), "hold", from);
+  const floor = stepBy(here, ws, -1) < here * 0.75 ? Math.min(low, Math.max(REP_FLOOR, reps + 1)) : low;
+  return out(here, clamp(reps + 1, floor, top), "rep", from);
 }
 
 /** Sessions of one lift before `date`, newest first: heaviest weight, most reps at it. */

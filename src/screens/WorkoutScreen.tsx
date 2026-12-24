@@ -610,6 +610,8 @@ function WorkoutRun({
                 isFinisher={current.circuitId === "finisher"}
                 target={targetOf(findExercise(plan, restExercise.name), restEntryRef.current.setNum)}
                 nextTarget={upNextTarget}
+                nextSame={restEntryRef.current.setNum < totalSetsFor(plan, restExercise.name)
+                  ? targetOf(findExercise(plan, restExercise.name), restEntryRef.current.setNum + 1) : null}
                 days={priorDays}
                 date={todayISO}
                 onLoggedSet={onLoggedSet}
@@ -942,6 +944,7 @@ function RestLog({
   onLogAnyway,
   target,
   nextTarget,
+  nextSame,
   days,
   date,
 }: {
@@ -971,6 +974,8 @@ function RestLog({
   /** TODAYS-TARGET: what the set being logged was told, and the one coming up. */
   target: Target | null;
   nextTarget: Target | null;
+  /** The next set of the lift being logged. */
+  nextSame: Target | null;
   days: readonly SessionDayRow[];
   date: string;
 }) {
@@ -987,6 +992,7 @@ function RestLog({
       (sessionSets[exerciseName] ?? []).filter((s) => s.set_num < setNum)),
     push: !justDone.pain && !["light", "pain", "eased"].includes(target.why),
     seed: `${date}${exerciseName}${setNum}`,
+    next: nextSame,
   }) : null;
   const wordText = word?.loud ? word.text : null;
   useEffect(() => {

@@ -18,6 +18,8 @@ const LINES: Partial<Record<Why, string[]>> = {
   light: ["Lighter week. Staying easy is the win.", "Leave it easy today. That's an order."],
   pain: ["This one hurt. No pushing it today.", "Easy on this one. Stop if it bites."],
   eased: ["Lighter on this one today, on purpose.", "Eased for today. Keep it clean."],
+  climb: ["Next weight is a big jump. More reps first.", "Same weight, more reps. We're earning the jump."],
+  set_climb: ["Too easy, and the next weight is a big jump. More reps.", "Same weight. Give me more reps."],
   set_up: ["Too easy. Go heavier.", "We had more in there. Next weight up."],
   set_same: ["Same again. Don't give a rep back.", "Hold that number."],
   set_down: ["Drop one weight and get the reps.", "Lighter, and every rep good."],
@@ -65,12 +67,18 @@ export function spokenTarget(name: string, t: Target, seed: string, fits: (s: st
 }
 
 /** What to say about the set just logged. Null = nothing worth saying. */
-export function afterSet(set: SetEntry, o: { record: boolean; push: boolean; seed: string }):
+export function afterSet(set: SetEntry, o: { record: boolean; push: boolean; seed: string;
+  /** What this lift's next set asks for; null after the last one. The words
+   * must never ask for something the next card doesn't. */
+  next: Target | null }):
   { text: string; loud: boolean } | null {
   if (o.record) return { text: pick(["New best! That's ours now.", "Best we've ever done on this!"], o.seed), loud: true };
   if (!o.push || set.rpe_actual == null) return null;
   if (set.rpe_actual <= 7) {
-    return { text: pick(["Three or more left? We can do better than that.", "That was a warm-up. Load it."], o.seed), loud: true };
+    const lines = o.next?.why === "set_up" ? ["Three or more left? Go heavier.", "That was a warm-up. Load it."]
+      : o.next ? ["Three or more left? Then give me more reps.", "Too easy. More reps next set."]
+      : ["Three or more left on the last set? Next time we take them.", "We left some in there. Next time, all of it."];
+    return { text: pick(lines, o.seed), loud: true };
   }
   if (set.rpe_actual >= 10) return { text: "Nothing left is too far. Keep one or two in there.", loud: false };
   return null;

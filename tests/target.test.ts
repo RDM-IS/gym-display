@@ -135,8 +135,57 @@ describe("the arithmetic and the words", () => {
   it("the last set gets the last-set order, and coasting gets called out", () => {
     expect(coachLine({ ...up, lastSet: true, cap: 9 }, "x")).toBe("Last set. Every good rep until 1 is left.");
     expect(coachLine({ ...up, lastSet: true, cap: 8 }, "x")).toBe("Last set. Every good rep until 2 are left.");
-    expect(afterSet(done(1, 600, 12, 6), { record: false, push: true, seed: "x" })?.loud).toBe(true);
-    expect(afterSet(done(1, 600, 12, 6), { record: false, push: false, seed: "x" })).toBeNull();
-    expect(afterSet(done(1, 600, 12, 8), { record: false, push: true, seed: "x" })).toBeNull();
+    expect(afterSet(done(1, 600, 12, 6), { record: false, push: true, seed: "x", next: null })?.loud).toBe(true);
+    expect(afterSet(done(1, 600, 12, 6), { record: false, push: false, seed: "x", next: null })).toBeNull();
+    expect(afterSet(done(1, 600, 12, 8), { record: false, push: true, seed: "x", next: null })).toBeNull();
+  });
+});
+
+// Claude Code, #33: 12 easy reps said "Load it" and then gave the same weight,
+// and 20 x 15 asked for 30 x 8 when the estimate gave 1. A rack with big jumps.
+describe("when the next weight is a big jump", () => {
+  const rack = plan({ load_config: { dumbbell: { mode: "total", step: 500, min: 500, max: 2000 } } });
+  const at = (o: Partial<TargetInput>) => t({ plan: rack, ...o });
+  it("between sessions the reps climb past the top first", () => {
+    expect(at({ last: entry([[500, 12, 8], [500, 12, 8]]) })).toEqual(["climb", 500, 13, 8]);
+    expect(at({ last: entry([[500, 12, 6], [500, 12, 6]]) })).toEqual(["climb", 500, 14, 8]);
+  });
+  it("20 reps on every set earns it, with an honest rep count", () => {
+    expect(at({ last: entry([[500, 20, 8], [500, 19, 8]]) })![0]).toBe("climb");
+    expect(at({ last: entry([[500, 20, 8], [500, 20, 8]]) })).toEqual(["up", 1000, 5, 8]);
+  });
+  it("then builds at the new weight instead of going back", () => {
+    expect(at({ last: entry([[1000, 5, 8], [1000, 5, 8]]) })).toEqual(["rep", 1000, 6, 8]);
+    expect(at({ setNum: 2, today: [done(1, 1000, 5, 8)] })).toEqual(["set_same", 1000, 5, 8]);
+    expect(at({ setNum: 2, today: [done(1, 1000, 5, 10)] })![0]).toBe("set_down");
+  });
+  it("within a session an easy set asks for more reps, and the words agree", () => {
+    const easy = done(1, 500, 12, 6);
+    const next = targetFor({ plan: rack, ex: EX, setNum: 2, total: 3, last: null, today: [easy], date: "2031-02-03" })!;
+    expect([next.why, next.weight, next.reps]).toEqual(["set_climb", 500, 14]);
+    for (const seed of ["a", "b", "c", "d"]) {
+      expect(afterSet(easy, { record: false, push: true, seed, next })!.text).toMatch(/more reps/i);
+      expect(afterSet(easy, { record: false, push: true, seed, next: { ...next, why: "set_up" } })!.text).toMatch(/heavier|load it/i);
+      expect(afterSet(easy, { record: false, push: true, seed, next: null })!.text).toMatch(/next time/i);
+    }
+  });
+  it("after a break, his last real session says he can take the jump", () => {
+    const last = entry([[1000, 12, 7]], "2030-12-20");
+    expect(at({ last })!.slice(0, 2)).toEqual(["back", 500]);
+    expect(at({ last, setNum: 2, today: [done(1, 500, 12, 6)] })).toEqual(["set_up", 1000, 12, 8]);
+  });
+  it("an easy set with only the bar gets the first plates", () => {
+    const SM = { ...EX, name: "Smith squat", equipment_class: "smith" } as unknown as PlannedExercise;
+    expect(t({ ex: SM, setNum: 2, today: [done(1, 0, 12, 6)],
+      plan: plan({ load_config: { smith: { mode: "numeric", step: 10, min: 0, max: 40, bar: 0, plates: [5, 10] } } }, SM) }))
+      .toEqual(["set_up", 10, 8, 8]);
+  });
+  it("whatever he logs, light or heavy, the call after an easy set matches the next card", () => {
+    for (const step of [5, 10]) for (let w = 500; w <= 505; w += 5) for (let reps = 5; reps <= 22; reps++) for (const rpe of [6, 7]) {
+      const p = plan({ load_config: { dumbbell: { mode: "total", step: step * 40, min: 500, max: 2000 } } });
+      const next = targetFor({ plan: p, ex: EX, setNum: 2, total: 3, last: null, today: [done(1, w, reps, rpe)], date: "2031-02-03" })!;
+      const more = next.weight! > w || next.reps! > reps || reps >= 20;
+      expect(more, `${w}x${reps}@${rpe} -> ${next.weight}x${next.reps}`).toBe(true);
+    }
   });
 });
