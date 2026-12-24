@@ -1,8 +1,11 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WorkoutScreen from "../src/screens/WorkoutScreen";
 import { heldSec, sideNow } from "../src/lib/sides";
 import { flattenBlocksToSteps } from "../src/lib/steps";
+import { exercisePlanLine } from "../src/components/PlanDayDetail";
+import SetupScreen from "../src/screens/SetupScreen";
+import { roundLogs, type RcItem, type RcState } from "../src/lib/row-circuit";
 import type { LogExerciseIn, Plan } from "../src/lib/types";
 
 const PLANK = { name: "Side plank", format: "duration", duration_sec: 50, side_sec: 20, rest_after_sec: 0, notes: "20 s each side" };
@@ -50,6 +53,50 @@ describe("side, swap, side", () => {
     await wait(20_000);
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(posts.map((p) => p.sets[0].duration_sec)).toEqual([40]);
+  });
+
+  it("pausing in the swap says so, and picks up in the swap", async () => {
+    render(<WorkoutScreen plan={PLAN} sessionSets={{}} serverLoggedCount={{}} lastLogged={{}} hasSummary={false}
+      onLoggedSet={() => {}} onSummaryLogged={() => {}} onDone={() => {}} onBackToHome={() => {}} />);
+    await wait(23_000);
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    await wait(60_000);
+    const card = screen.getByTestId("switch-sides");
+    // Both cover the stage at the same level, so the later one is on top.
+    expect(card.compareDocumentPosition(screen.getByText("Paused")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    await wait(1_000);
+    expect(screen.getByTestId("switch-sides")).toBeDefined();
+    await wait(7_000);
+    expect(screen.getByText("Second side")).toBeDefined();
+    await wait(21_000);
+    expect(posts.map((p) => p.sets[0].duration_sec)).toEqual([40]);
+  });
+
+  it("the setup list and the day detail say one side", () => {
+    render(<SetupScreen {...({ plan: PLAN, onStart: () => {} } as unknown as Parameters<typeof SetupScreen>[0])} />);
+    expect(document.body.textContent).toContain("20 sec each side");
+    expect(document.body.textContent).not.toContain("50 sec");
+    expect(exercisePlanLine({ ...PLANK, notes: null } as never, 2, null)).toBe("2 × 20s each side");
+  });
+
+  it("the log panel offers the time held, not the swap", async () => {
+    render(<WorkoutScreen plan={PLAN} sessionSets={{}} serverLoggedCount={{}} lastLogged={{}} hasSummary={false}
+      onLoggedSet={() => {}} onSummaryLogged={() => {}} onDone={() => {}} onBackToHome={() => {}} />);
+    await wait(500);
+    fireEvent.click(screen.getByRole("button", { name: /More/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Open log panel" }));
+    await wait(500);
+    const words = document.querySelector(".log-stack")!.textContent;
+    expect(words).toContain("40");
+    expect(words).not.toContain("50");
+  });
+
+  it("the row circuit logs the hold without the swap, however far he got", () => {
+    const item = { kind: "station", round: 1, name: "Side plank", sec: 45, side_sec: 20, format: "hold" } as unknown as RcItem;
+    const held = (activeMs: number) => roundLogs([item], { windows: [{ start: 0, end: activeMs, activeMs }] } as unknown as RcState, 1,
+      { reps: {} } as never, null, {} as never, {} as never)[0].sets[0].duration_sec;
+    expect([45_000, 23_000, 12_000].map(held)).toEqual([40, 20, 12]);
   });
 
   it("works for a warm-up stage", () => {

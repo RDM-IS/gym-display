@@ -31,3 +31,16 @@ export const SIDE_LABEL: Record<SidePhase, string> = {
 export function heldSec(ex: Pick<PlannedExercise, "duration_sec" | "side_sec">): number | null {
   return ex.side_sec ? 2 * ex.side_sec : ex.duration_sec ?? null;
 }
+
+/** The same for a hold timed by the clock and maybe cut short: `activeSec` in,
+ * minus whatever part of the swap it reached. */
+export function heldOf(activeSec: number, sideSec: number | null | undefined, totalSec: number): number {
+  if (!sideSec) return activeSec;
+  return activeSec - Math.min(Math.max(activeSec - sideSec, 0), Math.max(totalSec - 2 * sideSec, 0));
+}
+
+/** "20s each side", or "45s": duration_sec counts the swap, so a list never
+ * prints it for a two-sided hold. */
+export function holdWords(ex: Pick<PlannedExercise, "duration_sec" | "side_sec">, unit = "s"): string {
+  return ex.side_sec ? `${ex.side_sec}${unit} each side` : `${ex.duration_sec ?? "?"}${unit}`;
+}

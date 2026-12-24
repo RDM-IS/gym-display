@@ -507,8 +507,9 @@ function WorkoutRun({
       stageClass={`workout-pane--${density}`}
       stage={{ ...swipe, children: (
         <>
-          {isPaused && <div className="paused-badge">Paused</div>}
           {side?.phase === "swap" && <SwitchSides name={current.exerciseRef?.name ?? current.label} left={side.left} />}
+          {/* After the swap card, which covers the stage: later is on top. */}
+          {isPaused && <div className="paused-badge">Paused</div>}
           <div className="workout-pane-body stage-in" key={stepKey}>
             {density === "log" && restExercise && restEntryRef.current ? (
               <RestLog

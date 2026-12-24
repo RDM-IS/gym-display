@@ -1,3 +1,4 @@
+import { heldOf } from "./sides";
 import type { LogExerciseIn, Plan } from "./types";
 
 /** ROW-LADDER replaces ROW-BUILD (#269) on the planned rower cardio days: a
@@ -575,7 +576,7 @@ export function roundLogs(
         sets: [{
           set_num: round,
           reps_done: reps,
-          duration_sec: Math.round(w.activeMs / 1000),
+          duration_sec: Math.round(heldOf(w.activeMs / 1000, it.side_sec, it.sec ?? 0)),
           started_at: iso(w.start),
           ended_at: iso(w.end),
         }],

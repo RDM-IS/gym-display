@@ -10,6 +10,7 @@ import { buildFlowTimeline, flowTotalSec, formatClock, stepsForRound } from "../
 import { formatEstimate } from "../lib/format";
 import { extraLabel, workZoneText } from "../lib/zones";
 import { dayLabel, statusIcon } from "../lib/week";
+import { holdWords } from "../lib/sides";
 
 // ---------------------------------------------------------------------------
 // GD-WEEK — one day of the plan, read-only. Used by Tomorrow and Week.
@@ -20,7 +21,7 @@ const REP_RANGE_RE = /^\s*\d+\s*×\s*([^;]+?)\s*(?:;|$)/;
 function repRange(ex: PlannedExercise): string | null {
   const m = (ex.notes ?? "").match(REP_RANGE_RE);
   if (m) return m[1];
-  if (ex.format === "duration" && ex.duration_sec) return `${ex.duration_sec}s`;
+  if (ex.format === "duration" && ex.duration_sec) return holdWords(ex);
   return ex.target_reps != null ? String(ex.target_reps) : null;
 }
 
@@ -172,7 +173,7 @@ function CircuitPlan({ b, sessionRpe }: { b: CircuitBlocks; sessionRpe: number |
       </ol>
       {b.finisher?.exercises?.map((ex) => (
         <div key={ex.name} className="dim">
-          + {b.finisher?.display_name ?? "Finisher"}: {b.finisher?.rounds ?? 1}× {ex.duration_sec}s {ex.name}
+          + {b.finisher?.display_name ?? "Finisher"}: {b.finisher?.rounds ?? 1}× {holdWords(ex)} {ex.name}
         </div>
       ))}
       {b.mobility_min ? (

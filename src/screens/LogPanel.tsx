@@ -1,3 +1,4 @@
+import { heldSec } from "../lib/sides";
 import { useReducer } from "react";
 import Stepper from "../components/Stepper";
 import RpeChips from "../components/RpeChips";
@@ -305,7 +306,7 @@ function PerSetCard({
     exercise.format,
     exercise.target_load_lbs ?? null,
     exercise.target_reps ?? null,
-    exercise.duration_sec ?? null,
+    heldSec(exercise),
     sessionSets,
     lastHint,
     exercise.load_from != null,

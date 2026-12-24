@@ -1,3 +1,4 @@
+import { holdWords } from "../lib/sides";
 import type {
   CircuitBlocks,
   Finisher,
@@ -128,7 +129,7 @@ function exerciseLine(ex: PlannedExercise): string {
   const target =
     ex.format === "reps"
       ? `${ex.rep_low != null ? `${ex.rep_low}–` : ""}${ex.target_reps ?? "?"} reps`
-      : `${ex.duration_sec ?? "?"} sec`;
+      : holdWords(ex, " sec");
   const load =
     ex.target_load_lbs != null && ex.format === "reps"
       ? ` @ ~${ex.target_load_lbs} lb`
