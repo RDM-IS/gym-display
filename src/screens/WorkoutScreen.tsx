@@ -183,6 +183,10 @@ function WorkoutRun({
   // its first unlogged set — but only if Ryan hasn't already moved off the
   // first step himself. Once only.
   const resumedRef = useRef(false);
+  /** The next step change is not a finished move, so mobility and core must not
+   * log it. Set only when the step really will change: otherwise it stays set
+   * and swallows the next move he does finish. */
+  const unlogged = useRef(false);
   useEffect(() => {
     if (resumedRef.current || !hydrated || state.status === "idle") return;
     resumedRef.current = true;
@@ -192,6 +196,7 @@ function WorkoutRun({
       (n) => loggedCountFor(n, sessionSets, serverLoggedCount));
     if (!to || (to.stepIndex === 0 && to.currentRound === 1)) return;
     suppressIndexAudioRef.current = true;
+    unlogged.current = true;
     dispatch({ type: "JUMP", cursor: to, now_ms: performance.now() });
   }, [hydrated, state.status, state.cursor, state.steps, plan, sessionSets, serverLoggedCount]);
 
@@ -329,7 +334,6 @@ function WorkoutRun({
   // for reps and an effort score after every stretch was most of the session.
   // Leaving a move forward, by "Set done" or by its timer, logs it as planned;
   // Skip, Prev, Restart and End do not.
-  const unlogged = useRef(false);
   const leaving = useRef<{ key: string; ex: PlannedExercise | null }>({ key: "", ex: null });
   const doneKey = `${state.cursor.stepIndex}:${state.cursor.currentRound}:${state.status === "done"}`;
   const gentleEx = gentle && current?.kind === "exercise" ? current.exerciseRef ?? null : null;
@@ -361,7 +365,7 @@ function WorkoutRun({
   }
   function prevStep() {
     haptic();
-    unlogged.current = true;
+    unlogged.current = !isFirstStepCursor(state);
     suppressIndexAudioRef.current = true;
     dispatch({ type: "PREV_STEP", now_ms: performance.now() });
   }
@@ -398,7 +402,7 @@ function WorkoutRun({
     dispatch({ type: "DEFER_NEXT" });
   }
   function restartWorkout() {
-    unlogged.current = true;
+    unlogged.current = !isFirstStepCursor(state);
     suppressIndexAudioRef.current = true;
     dispatch({ type: "RESTART_WORKOUT", now_ms: performance.now() });
   }

@@ -51,6 +51,68 @@ describe("mobility logs itself", () => {
   });
 });
 
+const names = () => posts.map((p) => p.exercise);
+const swipeRight = (el: Element) => {
+  // jsdom has no PointerEvent, so the coordinates go on by hand.
+  const fire = (type: string, x: number, t: number) => {
+    const e = new Event(type, { bubbles: true });
+    Object.assign(e, { clientX: x, clientY: 0, pointerId: 1 });
+    Object.defineProperty(e, "timeStamp", { value: t });
+    fireEvent(el, e);
+  };
+  fire("pointerdown", 0, 0); fire("pointerup", 200, 100);
+};
+
+describe("a move is logged once, whatever he did before finishing it", () => {
+  it("swiping back on the first move, where there is nothing to go back to, does not lose it", async () => {
+    render(<Host onDone={vi.fn()} />);
+    await wait(300);
+    swipeRight(screen.getByText("Cat-cow", { selector: ".glance-name" }));
+    await wait(300);
+    fireEvent.click(screen.getByRole("button", { name: "Set done" }));
+    await wait(500);
+    expect(names()).toEqual(["Cat-cow"]);
+  });
+
+  it("restarting on the first move does not lose it", async () => {
+    render(<Host onDone={vi.fn()} />);
+    await wait(300);
+    fireEvent.click(screen.getByRole("button", { name: /More/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Restart workout/i }));
+    await wait(300);
+    const yes = screen.queryByRole("button", { name: /^(Yes|Restart)/i });
+    if (yes) fireEvent.click(yes);
+    await wait(300);
+    fireEvent.click(screen.getByRole("button", { name: "Set done" }));
+    await wait(500);
+    expect(names()).toEqual(["Cat-cow"]);
+  });
+
+  it("picking up a session part-way logs nothing for the jump", async () => {
+    const plan = { ...PLAN, session_type: "core", blocks: { ...PLAN.blocks, rounds: 2 } } as unknown as Plan;
+    const ui = (h: boolean, n: Record<string, number>) => <WorkoutScreen plan={plan} sessionSets={{}} serverLoggedCount={n} lastLogged={{}}
+      hasSummary={false} hydrated={h} onLoggedSet={() => {}} onSummaryLogged={() => {}} onDone={() => {}} onBackToHome={() => {}} />;
+    const r = render(ui(false, {}));
+    await wait(300);
+    r.rerender(ui(true, { "Cat-cow": 1 }));
+    await wait(500);
+    expect(screen.getByText("Ankle rocks", { selector: ".glance-name" })).toBeDefined();
+    expect(names()).toEqual([]);
+  });
+  it("a pause, or the app in the background, logs a hold once", async () => {
+    render(<Host onDone={vi.fn()} />);
+    await wait(300);
+    for (const b of ["Set done", "Set done"]) { fireEvent.click(screen.getByRole("button", { name: b })); await wait(5_600); }
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    document.dispatchEvent(new Event("visibilitychange"));
+    await wait(60_000);
+    expect(names()).toEqual(["Cat-cow", "Ankle rocks"]);
+    fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+    await wait(25_000);
+    expect(names()).toEqual(["Cat-cow", "Ankle rocks", "Child's pose"]);
+  });
+});
+
 describe("a warm-up in stages", () => {
   it("is one step per thing, and the text line when there are none", () => {
     const base = { ...PLAN.blocks, warmup: "8 min: ride, then floor" };
