@@ -29,6 +29,7 @@ const SESSIONS: { name: string; go: (p: Page) => Promise<void> }[] = [
   { name: "strength-rest", go: async (p) => { await wheel(p, "Strength", /Full Body A/); await start(p); await skipTo(p, 2); await p.getByRole("button", { name: "Set done" }).tap(); } },
   { name: "sprints-end", go: async (p) => { await wheel(p, "Cardio", "Row", "Sprint"); await p.getByTestId("sprints-start").tap(); await skipTo(p, 5); await p.getByTestId("session-end").tap(); } },
   { name: "circuit-warmup", go: async (p) => { await wheel(p, "Strength", /Circuit/); await start(p); await skipTo(p, 2); } },
+  { name: "swap", go: async (p) => { await wheel(p, /^Core/); await start(p); await skipTo(p, 4); await expect(p.getByTestId("switch-sides")).toBeVisible({ timeout: 25_000 }); } },
   { name: "steady", go: async (p) => { await wheel(p, "Cardio", /Treadmill/); await p.getByTestId("steady-start").tap(); } },
 ];
 

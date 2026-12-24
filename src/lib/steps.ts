@@ -29,6 +29,8 @@ export type StepKind = "warmup" | "exercise" | "rest" | "cooldown";
 export interface Step {
   /** PREP-STAGES: the line under a warm-up or cool-down stage's name. */
   note?: string;
+  /** BOTH-SIDES: the hold for one side; the step runs side, swap, side. */
+  side_sec?: number;
   kind: StepKind;
   label: string;
   duration_sec: number;
@@ -194,7 +196,8 @@ function appendPrep(b: Builder, kind: "warmup" | "cooldown", word: string, text:
   const list = stages?.length ? stages
     : [{ name: text!, duration_sec: parseLeadingMinutes(text!, fallbackSec) }];
   const sec = startSection(b, kind, `${formatMin(list.reduce((a, x) => a + x.duration_sec, 0))} ${word}`);
-  for (const x of list) b.steps.push({ kind, label: x.name, duration_sec: x.duration_sec, note: x.note || undefined });
+  for (const x of list) b.steps.push({ kind, label: x.name, duration_sec: x.duration_sec, note: x.note || undefined,
+    side_sec: x.side_sec ?? undefined });
   endSection(sec, b);
 }
 
@@ -261,6 +264,7 @@ function appendCircuitBody(
       kind: "exercise",
       label: ex.name,
       duration_sec: workDurationForExercise(ex),
+      side_sec: (ex.format === "duration" && ex.side_sec) || undefined,
       exerciseRef: ex,
       totalRounds: rounds,
       circuitId,
@@ -453,6 +457,7 @@ function appendFinisher(b: Builder, f: Finisher | null | undefined): void {
       kind: "exercise",
       label: ex.name,
       duration_sec: workDurationForExercise(ex),
+      side_sec: (ex.format === "duration" && ex.side_sec) || undefined,
       exerciseRef: ex,
       totalRounds: rounds > 1 ? rounds : undefined,
       circuitId: "finisher",

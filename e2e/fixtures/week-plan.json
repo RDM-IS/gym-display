@@ -494,8 +494,9 @@
          "format": "duration",
          "rest_after_sec": 10,
          "equipment_class": "bodyweight",
-         "notes": "each side",
-         "duration_sec": 40,
+         "notes": "40 s each side",
+         "duration_sec": 90,
+         "side_sec": 40,
          "segment": 0
         },
         {
@@ -548,8 +549,9 @@
          "format": "duration",
          "rest_after_sec": 30,
          "equipment_class": "bodyweight",
-         "notes": "each side",
-         "duration_sec": 20,
+         "notes": "20 s each side",
+         "duration_sec": 50,
+         "side_sec": 20,
          "segment": 1
         },
         {
@@ -766,8 +768,9 @@
          "segment": 2,
          "rest_after_sec": 10,
          "equipment_class": "bodyweight",
-         "duration_sec": 60,
-         "notes": "2\u00d71 min; 30 s each side"
+         "duration_sec": 70,
+         "side_sec": 30,
+         "notes": "2\u00d730s each side"
         }
        ],
        "warmup": "8 min: 5 min easy on the upright bike, then 3 min hip and upper back mobility on the floor",
@@ -786,12 +789,14 @@
         {
          "name": "Thread the needle",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         },
         {
          "name": "Half-kneeling hip flexor stretch",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         }
        ],
        "cooldown_stages": [
@@ -803,12 +808,14 @@
         {
          "name": "Half-kneeling hip flexor stretch",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         },
         {
          "name": "Reclined hamstring stretch",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         },
         {
          "name": "Child's pose",
@@ -1020,12 +1027,14 @@
         {
          "name": "Half-kneeling hip flexor stretch",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         },
         {
          "name": "Reclined hamstring stretch",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         },
         {
          "name": "Child's pose",
@@ -1204,7 +1213,8 @@
          "rest_after_sec": 60,
          "min_rest_sec": 60,
          "equipment_class": "bodyweight",
-         "duration_sec": 60,
+         "duration_sec": 70,
+         "side_sec": 30,
          "notes": "30 s each side"
         }
        ],
@@ -1231,12 +1241,14 @@
         {
          "name": "Half-kneeling hip flexor stretch",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         },
         {
          "name": "Reclined hamstring stretch",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         },
         {
          "name": "Child's pose",
@@ -1430,7 +1442,8 @@
         {
          "name": "DB step-up",
          "duration_sec": 60,
-         "note": "One light set, about half the weight"
+         "note": "One light set, about half the weight. 25 seconds each leg",
+         "side_sec": 25
         }
        ],
        "cooldown_stages": [
@@ -1442,12 +1455,14 @@
         {
          "name": "Half-kneeling hip flexor stretch",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         },
         {
          "name": "Reclined hamstring stretch",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         },
         {
          "name": "Child's pose",
@@ -1953,7 +1968,7 @@
       "phase": 2,
       "target_rpe": 4.0,
       "target_hr_zone": null,
-      "est_duration_min": 13,
+      "est_duration_min": 14,
       "blocks": {
        "type": "circuit",
        "display_name": "Core (easy)",
@@ -1985,8 +2000,9 @@
          "format": "duration",
          "rest_after_sec": 30,
          "equipment_class": "bodyweight",
-         "notes": "each side",
-         "duration_sec": 20
+         "notes": "20 s each side",
+         "duration_sec": 50,
+         "side_sec": 20
         },
         {
          "name": "Glute bridge",
@@ -2107,8 +2123,9 @@
          "format": "duration",
          "rest_after_sec": 10,
          "equipment_class": "bodyweight",
-         "notes": "each side",
-         "duration_sec": 40
+         "notes": "40 s each side",
+         "duration_sec": 90,
+         "side_sec": 40
         },
         {
          "name": "Thread the needle",
@@ -2649,8 +2666,9 @@
          "segment": 2,
          "rest_after_sec": 10,
          "equipment_class": "bodyweight",
-         "duration_sec": 60,
-         "notes": "2\u00d71 min; 30 s each side"
+         "duration_sec": 70,
+         "side_sec": 30,
+         "notes": "2\u00d730s each side"
         },
         {
          "name": "Bird dog",
@@ -2678,12 +2696,14 @@
         {
          "name": "Thread the needle",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         },
         {
          "name": "Half-kneeling hip flexor stretch",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         }
        ],
        "cooldown_stages": [
@@ -2695,12 +2715,14 @@
         {
          "name": "Half-kneeling hip flexor stretch",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         },
         {
          "name": "Reclined hamstring stretch",
          "duration_sec": 60,
-         "note": "30 seconds each side"
+         "note": "25 seconds each side",
+         "side_sec": 25
         },
         {
          "name": "Child's pose",
@@ -3021,8 +3043,9 @@
          "format": "duration",
          "rest_after_sec": 10,
          "equipment_class": "bodyweight",
-         "notes": "each side",
-         "duration_sec": 40,
+         "notes": "40 s each side",
+         "duration_sec": 90,
+         "side_sec": 40,
          "segment": 0
         },
         {
@@ -3075,8 +3098,9 @@
          "format": "duration",
          "rest_after_sec": 30,
          "equipment_class": "bodyweight",
-         "notes": "each side",
-         "duration_sec": 20,
+         "notes": "20 s each side",
+         "duration_sec": 50,
+         "side_sec": 20,
          "segment": 1
         },
         {
@@ -3374,8 +3398,9 @@
          "format": "duration",
          "rest_after_sec": 10,
          "equipment_class": "bodyweight",
-         "notes": "each side",
-         "duration_sec": 40,
+         "notes": "40 s each side",
+         "duration_sec": 90,
+         "side_sec": 40,
          "segment": 0
         },
         {
@@ -3428,8 +3453,9 @@
          "format": "duration",
          "rest_after_sec": 30,
          "equipment_class": "bodyweight",
-         "notes": "each side",
-         "duration_sec": 20,
+         "notes": "20 s each side",
+         "duration_sec": 50,
+         "side_sec": 20,
          "segment": 1
         },
         {

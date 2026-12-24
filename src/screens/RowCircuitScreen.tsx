@@ -3,8 +3,10 @@ import Stepper from "../components/Stepper";
 import SessionList, { type ListRow } from "../components/SessionList";
 import { EndAsk, SessionControls, SessionShell, StageCards, useStacked } from "../components/SessionShell";
 import Figure from "../components/Figure";
+import SwitchSides from "../components/SwitchSides";
+import { SIDE_LABEL, sideNow, type SidePhase } from "../lib/sides";
 import { fetchRowCircuit } from "../lib/api";
-import { speak, stopSpeech, unlockAudio, unlockSpeech } from "../lib/audio";
+import { beepEndOfRest, beepEndOfWork, speak, stopSpeech, unlockAudio, unlockSpeech } from "../lib/audio";
 import { submitLog } from "../lib/log-queue";
 import { acquireWakeLock, releaseWakeLock } from "../lib/wake-lock";
 import {
@@ -286,6 +288,19 @@ export function RunScreen({ rx, lever, restMode, owner, onDone, done, onExit }: 
   const [listOpen, setListOpen] = useState(false);
   const [asking, setAsking] = useState(false);
 
+  // BOTH-SIDES: exact, not the rounded clock, so the swap starts on time.
+  const at = items[state.index];
+  const side = sideNow(at.side_sec, at.sec ?? 0, (at.sec ?? 0) - state.stageMs / 1000);
+  const sidePhase = side?.phase ?? null;
+  const sideRef = useRef<{ index: number; phase: SidePhase | null }>({ index: -1, phase: null });
+  useEffect(() => {
+    const was = sideRef.current;
+    sideRef.current = { index: state.index, phase: sidePhase };
+    if (was.index !== state.index || was.phase === sidePhase) return;
+    if (sidePhase === "swap") { beepEndOfWork(); speak("Switch sides."); }
+    else if (sidePhase === "second") beepEndOfRest();
+  }, [state.index, sidePhase]);
+
   const commit = useCallback((s: RcState) => { stateRef.current = s; setState(s); }, []);
 
   const logSummary = useCallback(async (keepalive: boolean) => {
@@ -478,7 +493,7 @@ export function RunScreen({ rx, lever, restMode, owner, onDone, done, onExit }: 
       clock={`Total ${clock(Math.floor(state.elapsedMs / 1000))}`}
       stacked={stacked}
       paused={state.paused}
-      progress={item.sec ? state.stageMs / (item.sec * 1000) : null}
+      progress={side ? 1 - side.left / side.len : item.sec ? state.stageMs / (item.sec * 1000) : null}
       list={<SessionList rows={rows} index={state.index} collapsed={stacked && !listOpen}
                          onToggleCollapsed={stacked ? () => setListOpen((o) => !o) : undefined} />}
       stageClass="stage"
@@ -506,15 +521,17 @@ export function RunScreen({ rx, lever, restMode, owner, onDone, done, onExit }: 
             <div className="glance-strength stage-in" key={state.index}>
               <div className="glance-name" data-testid="rc-name">{item.name}</div>
               {item.cue && <div className="glance-desc">{item.cue}</div>}
-              {fig && <Figure name={fig} />}
+              {fig && <Figure name={fig} mirrored={sidePhase === "second"} />}
               <StageCards cards={[
                 ...(item.spm != null
                   ? [{ label: unitOf(rx) === "bpm" ? "Heart rate" : "Pace", value: String(item.spm),
                        unit: unitOf(rx), testId: "rc-spm", accent: true }] : []),
-                { label: "Time left", value: left != null ? clock(left) : "–", testId: "rc-clock" },
+                { label: side ? SIDE_LABEL[side.phase] : "Time left",
+                  value: side ? clock(Math.ceil(side.left)) : left != null ? clock(left) : "–", testId: "rc-clock" },
               ]} />
               <div className="stage-next" data-testid="rc-next">{next ? `Next: ${next.name}` : "Last one"}</div>
             </div>
+            {side?.phase === "swap" && <SwitchSides name={item.name} left={side.left} />}
             {asking
               ? <EndAsk onKeep={() => { setAsking(false); if (stateRef.current.paused) pause(); }}
                         onEnd={() => {

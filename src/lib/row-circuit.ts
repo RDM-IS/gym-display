@@ -70,6 +70,8 @@ export interface RcStation {
   name: string;
   format: StationFormat;
   duration_sec: number;
+  /** BOTH-SIDES: the hold for one side, for a one-sided move. */
+  side_sec?: number;
   cue: string;
 }
 
@@ -151,6 +153,8 @@ export interface RcItem {
   sec: number | null;
   spm: number | null;
   format: StationFormat | null;
+  /** BOTH-SIDES. */
+  side_sec?: number;
   cue: string | null;
   /** Spoken as the item starts. */
   say: string;
@@ -238,7 +242,7 @@ export function buildTimeline(rx: RcPrescription, lever: Lever, restMode: RestMo
       push({ kind: "move", round: n, sec: k === 0 ? t.off_rower_sec : t.between_moves_sec,
              name: k === 0 ? `Off the rower — ${s.name}` : `Next: ${s.name}`,
              say: k === 0 ? `Off the rower. ${s.name} next.` : `${s.name} next.` });
-      push({ kind: "station", round: n, name: s.name, sec: s.duration_sec, format: s.format,
+      push({ kind: "station", round: n, name: s.name, sec: s.duration_sec, format: s.format, side_sec: s.side_sec,
              cue: s.cue, say: s.name });
     });
     push({ kind: "record", round: n, name: `Record round ${n}`, sec: null,

@@ -15,6 +15,7 @@
 /* The figure takes whatever height the words and cards leave. */
 .stage-figure { flex: 1 1 0; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
 .stage-figure .pose-figure, .stage-figure svg, .stage-figure .move-figure { width: 100%; height: 100%; max-width: none; }
+.stage-figure--mirrored > * { transform: scaleX(-1); }
 .glance-strength { justify-content: space-evenly; }
 .glance-strength .glance-name { font-size: clamp(28px, min(7.5cqi, 12cqh), 76px); }
 .glance-strength .glance-desc { font-size: clamp(16px, 2.6cqi, 22px); }
@@ -56,3 +57,7 @@
   .jmap-marker, .stage-progress > span { transition: none; }
   .stage-in, .stage-over, .stage-figure .pose-figure svg, .flow-figure svg { animation: none; }
 }
+
+/* BOTH-SIDES */
+.switch-sides { background: #342b24; }
+.switch-sides .stage-figure { flex: 0 1 45%; }

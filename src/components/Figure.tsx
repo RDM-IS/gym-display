@@ -15,7 +15,11 @@ const SAME_AS: Record<string, string> = {
  * else the still pose, else nothing. Exact names only. moveFor()'s loose
  * matching is for the TRX circuit, and would draw a strap row for a dumbbell
  * row. */
-export default function Figure({ name }: { name: string }) {
+export default function Figure({ name, mirrored = false }: {
+  name: string;
+  /** The other side of a one-sided move. */
+  mirrored?: boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useTightFigure(ref, name);
   const key = name.trim().toLowerCase();
@@ -23,7 +27,7 @@ export default function Figure({ name }: { name: string }) {
   const moves = !!MOVES[art];
   if (!moves && !hasPoseArt(art)) return null;
   return (
-    <div className="stage-figure" data-testid="stage-figure" ref={ref} key={name}>
+    <div className={`stage-figure${mirrored ? " stage-figure--mirrored" : ""}`} data-testid="stage-figure" ref={ref} key={name}>
       {moves ? <MoveFigure name={art} /> : <PoseFigure name={art} />}
     </div>
   );

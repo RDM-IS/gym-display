@@ -1,3 +1,4 @@
+import { heldSec } from "../lib/sides";
 import { useMemo, useReducer, useState } from "react";
 import InlineExerciseLogger from "../components/InlineExerciseLogger";
 import CardioFinishCard from "../components/CardioFinishCard";
@@ -175,7 +176,7 @@ function UnloggedSlotCard({
     slot.exercise.format,
     slot.exercise.target_load_lbs ?? null,
     slot.exercise.target_reps ?? null,
-    slot.exercise.duration_sec ?? null,
+    heldSec(slot.exercise),
     sessionSets,
     lastLogged,
     slot.exercise.load_from != null,

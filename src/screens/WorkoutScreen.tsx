@@ -11,6 +11,8 @@ import StrengthTiles from "../components/StrengthTiles";
 import { submitLog } from "../lib/log-queue";
 import MusicPlayer from "../components/MusicPlayer";
 import Figure from "../components/Figure";
+import SwitchSides from "../components/SwitchSides";
+import { heldSec, SIDE_LABEL, sideNow, type SidePhase } from "../lib/sides";
 import { SessionShell, StageCards, useStacked } from "../components/SessionShell";
 import UpNextTiles from "../components/UpNextTiles";
 import { setupReminder } from "../lib/set-notes";
@@ -222,6 +224,10 @@ function WorkoutRun({
   );
   const upNext = selectNextStep(state);
   const remaining = selectRemainingSec(state, now);
+  /** BOTH-SIDES: which side he is on. The clock shown, the 3-2-1 and the bar
+   * all follow the side, not the whole step. */
+  const side = sideNow(current?.side_sec, current?.duration_sec ?? 0, remaining);
+  const shownLeft = side ? side.left : remaining;
   const elapsed = selectElapsedSec(state, now);
   const stepElapsed = selectStepElapsedSec(state, now);
   const holding = selectIsHolding(state, now);
@@ -307,12 +313,25 @@ function WorkoutRun({
   // 3-2-1 countdown on timed steps and rests (not on open-ended strength sets).
   useEffect(() => {
     if (state.status !== "running" || strengthSet) return;
-    const sec = Math.ceil(remaining);
+    const sec = Math.ceil(shownLeft);
     if (sec >= 1 && sec <= 3 && lastBeepSecRef.current !== sec) {
       lastBeepSecRef.current = sec;
       beepCountdown();
     }
-  }, [remaining, state.status, strengthSet]);
+  }, [shownLeft, state.status, strengthSet]);
+
+  // BOTH-SIDES: said and sounded when he should move, and again when he should
+  // be set. Entering the step itself is cued like any other.
+  const sidePhase = side?.phase ?? null;
+  const sideRef = useRef<{ key: string; phase: SidePhase | null }>({ key: "", phase: null });
+  useEffect(() => {
+    const was = sideRef.current;
+    sideRef.current = { key: stepKey, phase: sidePhase };
+    if (was.key !== stepKey || was.phase === sidePhase || state.status !== "running") return;
+    lastBeepSecRef.current = null;
+    if (sidePhase === "swap") { beepEndOfWork(); haptic(80); speak("Switch sides."); }
+    else if (sidePhase === "second") { beepEndOfRest(); haptic(80); }
+  }, [stepKey, sidePhase, state.status]);
 
   // A logging rest that has run out: cue once, then wait for the user.
   useEffect(() => {
@@ -351,7 +370,7 @@ function WorkoutRun({
     onLoggedSet(ex.name, { set_num: setNum, weight_lbs: null, reps_done: reps, rpe_actual: null, setup: null });
     void submitLog({ plan_id: plan.plan_id, exercise: ex.name, log_type: "strength_set", sets: [{
       set_num: setNum, reps_done: reps, weight_lbs: null, rpe_actual: null, is_skipped: false, notes: null,
-      duration_sec: ex.format === "reps" ? null : ex.duration_sec ?? null }] });
+      duration_sec: ex.format === "reps" ? null : heldSec(ex) }] });
   }, [doneKey, gentleEx, plan, sessionSets, serverLoggedCount, onLoggedSet, state.status]);
 
   // ── Actions ────────────────────────────────────────────────────────────
@@ -443,7 +462,7 @@ function WorkoutRun({
   if (!current) return null;
 
   const flashCountdown =
-    state.status === "running" && !strengthSet && Math.ceil(remaining) <= 3 && remaining > 0;
+    state.status === "running" && !strengthSet && Math.ceil(shownLeft) <= 3 && shownLeft > 0;
   const density = restExercise ? "log" : "glance";
 
   const exerciseSteps = state.steps.filter((s) => s.kind === "exercise");
@@ -461,7 +480,8 @@ function WorkoutRun({
   // How much of this step is gone. An open-ended set and a finished minimum rest
   // have no end to fill towards.
   const endless = density === "glance" ? current.kind === "exercise" && !!current.holdAtEnd : holding;
-  const progress = endless || current.duration_sec <= 0 ? null : 1 - remaining / current.duration_sec;
+  const progress = endless || current.duration_sec <= 0 ? null
+    : side ? 1 - side.left / side.len : 1 - remaining / current.duration_sec;
 
   return (
     <SessionShell
@@ -488,6 +508,7 @@ function WorkoutRun({
       stage={{ ...swipe, children: (
         <>
           {isPaused && <div className="paused-badge">Paused</div>}
+          {side?.phase === "swap" && <SwitchSides name={current.exerciseRef?.name ?? current.label} left={side.left} />}
           <div className="workout-pane-body stage-in" key={stepKey}>
             {density === "log" && restExercise && restEntryRef.current ? (
               <RestLog
@@ -685,14 +706,16 @@ function Glance({
   /** GD-REST-TILES: what a rest leads into. Null on the final rest. */
   upNextExercise: PlannedExercise | null;
 }) {
+  const side = sideNow(step.side_sec, step.duration_sec, remaining);
+  const timeLabel = side ? SIDE_LABEL[side.phase] : "Time left";
   if (step.kind === "warmup" || step.kind === "cooldown") {
     return (
       <div className="glance-strength">
         <div className="glance-set">{step.kind === "warmup" ? "Warm up" : "Cool down"}</div>
         {step.label && <div className="glance-name">{step.label}</div>}
         {step.note && <div className="glance-desc">{step.note}</div>}
-        <Figure name={step.label} />
-        <StageCards mode="rest" cards={[{ label: "Time left", value: formatMMSS(remaining), testId: "glance-time" }]} />
+        <Figure name={step.label} mirrored={side?.phase === "second"} />
+        <StageCards mode="rest" cards={[{ label: timeLabel, value: formatMMSS(side ? side.left : remaining), testId: "glance-time" }]} />
       </div>
     );
   }
@@ -744,7 +767,7 @@ function Glance({
   // across the top, then SET x OF y and the name, then a half-size timer.
   // The old "Last:" line and the "2×10-12" notes line are gone from this
   // screen: reps, sets and the last set now live in the tiles.
-  const time = formatMMSS(openEnded ? stepElapsed : remaining);
+  const time = formatMMSS(openEnded ? stepElapsed : side ? side.left : remaining);
   const timeName = openEnded ? "Set time" : "Time remaining";
   // Mobility and core: no weight and no effort target, so the lifting tiles have
   // nothing to say ("BW · RPE 7"). The figure is the screen, with two cards.
@@ -754,11 +777,11 @@ function Glance({
         {totalSetsFor(plan, name) > 1 && setLabel && <div className="glance-set">{setLabel}</div>}
         <div className="glance-name">{name}</div>
         {ex.notes && <div className="glance-desc">{ex.notes}</div>}
-        <Figure name={name} />
+        <Figure name={name} mirrored={side?.phase === "second"} />
         <StageCards cards={[
           ...(ex.format === "reps" && ex.target_reps != null
             ? [{ label: "Reps", value: String(ex.target_reps), accent: true }] : []),
-          { label: openEnded ? "Time" : "Time left", value: time, testId: "glance-time" },
+          { label: openEnded ? "Time" : timeLabel, value: time, testId: "glance-time" },
         ]} />
       </div>
     );
@@ -790,12 +813,12 @@ function Glance({
       {step.label !== name && <div className="glance-desc">{step.label}</div>}
       {ex?.notes && ex.notes !== step.label && <div className="glance-desc">{ex.notes}</div>}
       {tags.length > 0 && <div className="glance-target glance-adjusted">{tags.join(" · ")}</div>}
-      <Figure name={name} />
+      <Figure name={name} mirrored={side?.phase === "second"} />
       <StageCards cards={[
         ...(load ? [{ label: "Weight", value: fmt(ex!.target_load_lbs!), unit: "lb" }] : []),
         ...(capForHint != null
           ? [{ label: "RPE", value: fmt(capForHint), sub: repsLeft }] : []),
-        { label: openEnded ? "Time" : "Time left", value: time, testId: "glance-time" },
+        { label: openEnded ? "Time" : timeLabel, value: time, testId: "glance-time" },
       ]} />
     </div>
   );
@@ -929,7 +952,7 @@ function RestLog({
             exercise.format,
             exercise.target_load_lbs ?? null,
             exercise.target_reps ?? null,
-            exercise.duration_sec ?? null,
+            heldSec(exercise),
             sessionSets,
             lastHint,
             exercise.load_from != null,

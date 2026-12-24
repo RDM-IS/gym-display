@@ -58,6 +58,8 @@ export interface PlannedExercise {
   target_reps?: number | null;
   target_load_lbs?: number | null;
   duration_sec?: number | null;
+  /** BOTH-SIDES: the hold for ONE side. duration_sec is side, swap, side. */
+  side_sec?: number | null;
   rest_after_sec?: number | null;
   notes?: string | null;
   /** Optional explicit class; otherwise inferred from the name (equipment.ts). */
@@ -200,6 +202,8 @@ export interface CircuitSegment {
 export interface PrepStage {
   name: string;
   duration_sec: number;
+  /** BOTH-SIDES: the hold for one side, when it has two. */
+  side_sec?: number | null;
   note?: string;
 }
 

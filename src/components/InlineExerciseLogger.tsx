@@ -1,3 +1,4 @@
+import { heldSec } from "../lib/sides";
 import { useReducer, useState } from "react";
 import Stepper from "./Stepper";
 import RpeChips from "./RpeChips";
@@ -242,7 +243,7 @@ export default function InlineExerciseLogger({
           value={state.reps}
           step={useReps ? 1 : 5}
           min={0}
-          blankStart={prefill.reps ?? (useReps ? exercise.target_reps ?? 0 : exercise.duration_sec ?? 0)}
+          blankStart={prefill.reps ?? (useReps ? exercise.target_reps ?? 0 : heldSec(exercise) ?? 0)}
           hint={useReps ? lastHint?.reps_done ?? null : null}
           disabled={isDone || skipped}
           onChange={(v) => dispatch({ type: "set_reps", v })}
