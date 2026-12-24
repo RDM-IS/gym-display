@@ -15,7 +15,7 @@ export function isPlannedRowLadder(plan: Plan | null | undefined): boolean {
  * WEEK-TEMPLATE (2026-11-01): a planned steady ride or run opens the same
  * heart-rate ladder QUICK-START does — bike → "ride", treadmill → "run".
  * Only a plain `steady` day without a row_kind; intervals keep their screen. */
-export function plannedRowKind(plan: Plan | null | undefined): RcKind | null {
+export function plannedRowKind(plan: Plan | null | undefined): Exclude<RcKind, "sprints"> | null {
   if (!plan || plan.is_skipped) return null;
   const b = plan.blocks;
   if (b.type !== "steady" && b.type !== "intervals") return null;
@@ -79,7 +79,8 @@ export interface RcStation {
 /** QUICK-START (2026-10-20): `ride` (Richfield, the bike) and `run` (Brown
  * Deer, the treadmill) are the same ladder climbing a HEART-RATE target. The
  * round value is still carried as `spm`; `unit` says what it is. */
-export type RcKind = "circuit" | "ladder" | "ride" | "run";
+/** SPRINTS (2026-12-23): two paces he sets himself (lib/sprints.ts). */
+export type RcKind = "circuit" | "ladder" | "ride" | "run" | "sprints";
 export type RcUnit = "spm" | "bpm";
 
 /** Words for the machine, by kind. */
@@ -88,6 +89,7 @@ export const VERB: Record<RcKind, { act: string; machine: string; on: string }> 
   ladder: { act: "Row", machine: "rower", on: "on the rower" },
   ride: { act: "Ride", machine: "bike", on: "on the bike" },
   run: { act: "Run", machine: "treadmill", on: "on the treadmill" },
+  sprints: { act: "Sprint", machine: "rower", on: "on the rower" },
 };
 
 export interface RcPrescription {
@@ -166,7 +168,39 @@ function minutesWords(sec: number): string {
   return `${Math.floor(sec / 60)} minutes ${sec % 60} seconds`;
 }
 
+/** Warm-up, then sprint and recovery in turn, then the cool-down and one card.
+ * The last sprint goes straight to the cool-down: it is the recovery. */
+function sprintTimeline(rx: RcPrescription, rounds: RcRound[], restMode: RestMode, warmupSec: number): RcItem[] {
+  const base = { format: null, cue: null, spm: null };
+  const easy = restMode === "easy";
+  const items: RcItem[] = [
+    { ...base, kind: "get_set", round: 1, name: "Get on the rower", sec: GET_SET_SEC,
+      say: `Row sprints. ${rounds.length} rounds. Warm up first.` },
+    { ...base, kind: "rest", round: 1, name: "Warm up", sec: warmupSec, spm: rx.rest.rate,
+      say: `Warm up. Easy. ${rx.rest.rate}.` },
+  ];
+  rounds.forEach((r, i) => {
+    items.push({ ...base, kind: "row", round: r.round, name: `Sprint at ${r.spm}`, sec: r.work_sec, spm: r.spm,
+      cue: "Drive with the legs, back long.",
+      say: `Sprint ${r.round} of ${rounds.length}. ${r.spm}.` });
+    if (i === rounds.length - 1) return;
+    items.push({ ...base, kind: "rest", round: r.round, name: easy ? `Recover at ${rx.rest.rate}` : "Stop and recover",
+      sec: rx.rest.sec, spm: easy ? rx.rest.rate : null,
+      say: easy ? `Recover. ${rx.rest.rate}.` : "Stop. Recover." });
+  });
+  items.push({ ...base, kind: "cooldown", round: null, name: `Cool-down at ${rx.rest.rate}`,
+    sec: rx.timing.cooldown_sec, spm: rx.rest.rate, say: `Last one done. Easy. ${rx.rest.rate}.` });
+  items.push({ ...base, kind: "record", round: null, name: "Record the session", sec: null,
+    say: "Done. Record the session." });
+  return items;
+}
+
+export const SPRINT_WARMUP_SEC = 300;
+
 export function buildTimeline(rx: RcPrescription, lever: Lever, restMode: RestMode): RcItem[] {
+  if (rx.kind === "sprints") {
+    return sprintTimeline(rx, rx.options[lever].rounds, restMode, SPRINT_WARMUP_SEC);
+  }
   const rounds = rx.options[lever].rounds;
   const t = rx.timing;
   const items: RcItem[] = [];
@@ -545,7 +579,7 @@ export function summaryLog(
       started_at: iso(state.windows[0]?.start),
       ended_at: iso(state.windows[state.index]?.end ?? null),
       notes: `${owner.sessionType}: ${state.done ? "complete" : "partial"} ${min} min · ` +
-             `${recorded} of ${rounds} rounds recorded · ${lever}`,
+             `${recorded} of ${rounds} rounds recorded` + (owner.sessionType === "row_sprints" ? "" : ` · ${lever}`),
       is_skipped: false,
     }],
   };

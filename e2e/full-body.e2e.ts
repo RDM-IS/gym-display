@@ -66,6 +66,16 @@ test("Full Body A, start to finish", async ({ page }) => {
   const save = (await page.locator(".log-save").boundingBox())!;
   const bar = (await page.getByTestId("workout-actions").boundingBox())!;
   expect(save.y + save.height).toBeLessThanOrEqual(bar.y + 1);
+  // The effort numbers are readable, and so is the one he picks (prep.css used
+  // to restyle every chip in the app).
+  const rpe = page.locator(".rpe-chip", { hasText: /^8$/ });
+  await rpe.tap();
+  const look = await rpe.evaluate((e) => {
+    const c = getComputedStyle(e);
+    return { size: parseFloat(c.fontSize), bg: c.backgroundColor };
+  });
+  expect(look.size).toBeGreaterThanOrEqual(20);
+  expect(look.bg).toBe("rgb(255, 209, 102)");
   await shot(page, "4-recovering");
   await page.getByRole("button", { name: /Log Smith squat set 1/ }).tap();
   await expect.poll(() => posts.length).toBe(1);

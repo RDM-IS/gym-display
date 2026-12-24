@@ -111,7 +111,10 @@
    As a plain inline box inside a `display:flex` row with the default
    `align-items: stretch`, a chip grew to the tallest sibling's height and its text
    sat at the top of an over-tall pill. */
-.chip {
+/* LABELS only. A bare .chip here also hit every tappable chip in the app (this
+   file loads after logger.css): RPE numbers shrank to 12 px and the chosen one
+   went dark on dark. Found 2026-12-23. */
+span.chip, code.chip {
   display: inline-flex;
   align-items: center;
   align-self: center;

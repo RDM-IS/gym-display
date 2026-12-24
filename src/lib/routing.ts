@@ -7,7 +7,9 @@ import { useEffect, useState } from "react";
 // ROW-CIRCUIT (2026-10-19): "row" is the rower circuit, opened from Sessions.
 // ROW-LADDER: "ladder" is the rower-only climb.
 // QUICK-START: "ride" and "run" are the heart-rate ladders.
-export type Route = "today" | "status" | "library" | "prep" | "row" | "ladder" | "ride" | "run";
+export type Route = "today" | "status" | "library" | "prep" | "row" | "ladder" | "ride" | "run"
+  // WEEK-PROGRAM: two-pace sprints, and one steady pace.
+  | "sprints" | "steady";
 
 export function pathToRoute(pathname: string): Route {
   const p = pathname.replace(/\/$/, "");
@@ -18,6 +20,8 @@ export function pathToRoute(pathname: string): Route {
   if (p.endsWith("/row-ladder")) return "ladder";
   if (p.endsWith("/ride")) return "ride";
   if (p.endsWith("/run")) return "run";
+  if (p.endsWith("/sprints")) return "sprints";
+  if (p.endsWith("/steady")) return "steady";
   return "today";
 }
 
@@ -30,6 +34,8 @@ const ROUTE_PATHS: Record<Route, string> = {
   ladder: "/row-ladder",
   ride: "/ride",
   run: "/run",
+  sprints: "/sprints",
+  steady: "/steady",
 };
 
 export function routeToPath(route: Route): string {

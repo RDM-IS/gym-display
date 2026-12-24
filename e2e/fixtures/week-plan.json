@@ -1,0 +1,2096 @@
+{
+ "week": {
+  "available": true,
+  "starts_on": "2038-01-04",
+  "started": true,
+  "light": false,
+  "days": [
+   {
+    "date": "2038-01-11",
+    "is_today": false,
+    "items": [
+     {
+      "kind": "sprints",
+      "slot": "Morning",
+      "title": "Row sprints",
+      "detail": "5 \u00d7 2:00 hard, 2:00 easy",
+      "room": "Home",
+      "start": {
+       "type": "sprints",
+       "rounds": 5,
+       "hard_sec": 120,
+       "easy_sec": 120,
+       "hard_rate": 28,
+       "easy_rate": 18
+      },
+      "done": true
+     },
+     {
+      "kind": "lift",
+      "slot": "Later",
+      "title": "Full Body A",
+      "detail": "After work",
+      "room": "Office",
+      "start": {
+       "type": "session",
+       "session_type": "strength_fb_a",
+       "location_key": "office"
+      },
+      "done": true
+     }
+    ]
+   },
+   {
+    "date": "2038-01-12",
+    "is_today": false,
+    "items": [
+     {
+      "kind": "mobility_core",
+      "slot": "Morning",
+      "title": "Mobility + core",
+      "detail": "20 min, gentle",
+      "room": null,
+      "start": {
+       "type": "session",
+       "session_type": "mobility_core",
+       "location_key": "msp_home"
+      },
+      "done": true
+     }
+    ]
+   },
+   {
+    "date": "2038-01-13",
+    "is_today": false,
+    "items": [
+     {
+      "kind": "ladder",
+      "slot": "Morning",
+      "title": "Ladder",
+      "detail": "Medium effort",
+      "room": "Home",
+      "start": {
+       "type": "ladder",
+       "ladder": "ladder"
+      },
+      "done": true
+     },
+     {
+      "kind": "lift",
+      "slot": "Later",
+      "title": "Full Body B",
+      "detail": "After work",
+      "room": "Office",
+      "start": {
+       "type": "session",
+       "session_type": "strength_fb_b",
+       "location_key": "office"
+      },
+      "done": true
+     }
+    ]
+   },
+   {
+    "date": "2038-01-14",
+    "is_today": true,
+    "items": [
+     {
+      "kind": "mobility_core",
+      "slot": "Morning",
+      "title": "Mobility + core",
+      "detail": "20 min, gentle",
+      "room": null,
+      "start": {
+       "type": "session",
+       "session_type": "mobility_core",
+       "location_key": "msp_home"
+      },
+      "done": false
+     },
+     {
+      "kind": "recovery",
+      "slot": "Later",
+      "title": "Post-drive yoga",
+      "detail": "12 min on the floor, after the drive",
+      "room": null,
+      "start": {
+       "type": "session",
+       "session_type": "post_drive_yoga",
+       "location_key": "brown_deer"
+      },
+      "done": false
+     }
+    ]
+   },
+   {
+    "date": "2038-01-15",
+    "is_today": false,
+    "items": [
+     {
+      "kind": "lift",
+      "slot": "Later",
+      "title": "Full Body C",
+      "detail": "Before you leave for Brown Deer",
+      "room": "Richfield",
+      "start": {
+       "type": "session",
+       "session_type": "strength_fb_c",
+       "location_key": "richfield"
+      },
+      "done": false
+     }
+    ]
+   },
+   {
+    "date": "2038-01-16",
+    "is_today": false,
+    "items": [
+     {
+      "kind": "steady",
+      "slot": "Morning",
+      "title": "Incline walk",
+      "detail": "40 min, able to talk",
+      "room": "Brown Deer",
+      "start": {
+       "type": "steady",
+       "minutes": 40,
+       "machine": "treadmill"
+      },
+      "done": false
+     },
+     {
+      "kind": "intense",
+      "slot": "Later",
+      "title": "Intense yoga",
+      "detail": "Strength and balance. First to drop if worn down",
+      "room": "Brown Deer",
+      "start": {
+       "type": "session",
+       "session_type": "yoga_strength",
+       "location_key": "brown_deer"
+      },
+      "done": false
+     }
+    ]
+   },
+   {
+    "date": "2038-01-17",
+    "is_today": false,
+    "items": [
+     {
+      "kind": "recovery",
+      "slot": "Later",
+      "title": "Recovery yoga",
+      "detail": "Easy, or mobility, after the drive",
+      "room": null,
+      "start": {
+       "type": "session",
+       "session_type": "recovery_flow",
+       "location_key": "msp_home"
+      },
+      "done": false
+     }
+    ]
+   }
+  ]
+ },
+ "library": {
+  "available": true,
+  "generated_on": "2038-01-14",
+  "today": "2038-01-14",
+  "today_location_key": "office",
+  "stale": false,
+  "makeup": null,
+  "week_num": 1,
+  "locations": [
+   {
+    "key": "office",
+    "display": "office gym",
+    "sessions": [
+     {
+      "session_type": "post_drive_yoga",
+      "display_name": "Post-drive yoga",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 2.0,
+      "target_hr_zone": null,
+      "est_duration_min": 12,
+      "blocks": {
+       "type": "recovery_flow",
+       "session_type": "post_drive_yoga",
+       "display_name": "Post-drive yoga",
+       "location": "office gym",
+       "rounds": 1,
+       "hold_sec": 50,
+       "leadin_sec": 7,
+       "cue_mid_sec": 12,
+       "start_posture": "standing",
+       "pre": [],
+       "flow": [
+        {
+         "step": "1",
+         "name": "Cat-cow",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 60,
+         "transition_sec": 5,
+         "mirror_group": null,
+         "cue": "Hands and knees; round the back, then let it sink.",
+         "easier": null,
+         "posture": "quadruped",
+         "sanskrit": "Marjaryasana Bitilasana",
+         "sanskrit_spoken": "mar-jar-YAH-sah-nah bee-tee-LAH-sah-nah",
+         "cue_mid": "Slow, one breath each way"
+        },
+        {
+         "step": "2",
+         "name": "Child's pose",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 50,
+         "transition_sec": 4,
+         "mirror_group": null,
+         "cue": "Knees wide, hips back toward your heels, arms long.",
+         "easier": null,
+         "posture": "kneeling",
+         "sanskrit": "Balasana",
+         "sanskrit_spoken": "bah-LAH-sah-nah",
+         "cue_mid": "Let your forehead rest, widen your knees"
+        },
+        {
+         "step": "3",
+         "name": "Low lunge",
+         "side": "R",
+         "side_label": "Right leg forward",
+         "duration_sec": 50,
+         "transition_sec": 6,
+         "mirror_group": "low-lunge",
+         "cue": "Back knee down, hips forward and level, chest tall.",
+         "easier": "Fold the mat under the back knee",
+         "posture": "kneeling",
+         "sanskrit": "Anjaneyasana",
+         "sanskrit_spoken": "ahn-jah-nay-AH-sah-nah",
+         "cue_mid": "Tuck the tailbone, let the hip open"
+        },
+        {
+         "step": "4",
+         "name": "Low lunge",
+         "side": "L",
+         "side_label": "Left leg forward",
+         "duration_sec": 50,
+         "transition_sec": 6,
+         "mirror_group": "low-lunge",
+         "cue": "Back knee down, hips forward and level, chest tall.",
+         "easier": "Fold the mat under the back knee",
+         "posture": "kneeling",
+         "sanskrit": "Anjaneyasana",
+         "sanskrit_spoken": "ahn-jah-nay-AH-sah-nah",
+         "cue_mid": "Tuck the tailbone, let the hip open"
+        },
+        {
+         "step": "5",
+         "name": "Reclined hamstring stretch",
+         "side": "R",
+         "side_label": "Right leg up",
+         "duration_sec": 50,
+         "transition_sec": 6,
+         "mirror_group": "hamstring",
+         "cue": "On your back, hold behind one thigh and straighten the knee.",
+         "easier": "Keep the knee bent",
+         "posture": "supine",
+         "sanskrit": "Supta Padangusthasana",
+         "sanskrit_spoken": "SOOP-tah pah-dahn-goosh-TAH-sah-nah",
+         "cue_mid": "Soft knee, no pulling"
+        },
+        {
+         "step": "6",
+         "name": "Reclined hamstring stretch",
+         "side": "L",
+         "side_label": "Left leg up",
+         "duration_sec": 50,
+         "transition_sec": 6,
+         "mirror_group": "hamstring",
+         "cue": "On your back, hold behind one thigh and straighten the knee.",
+         "easier": "Keep the knee bent",
+         "posture": "supine",
+         "sanskrit": "Supta Padangusthasana",
+         "sanskrit_spoken": "SOOP-tah pah-dahn-goosh-TAH-sah-nah",
+         "cue_mid": "Soft knee, no pulling"
+        },
+        {
+         "step": "7",
+         "name": "Figure four",
+         "side": "R",
+         "side_label": "Right ankle on left knee",
+         "duration_sec": 50,
+         "transition_sec": 5,
+         "mirror_group": "figure-four",
+         "cue": "Ankle over the opposite knee, draw both legs in.",
+         "easier": "Leave the foot on the floor",
+         "posture": "supine",
+         "sanskrit": "Supta Kapotasana",
+         "sanskrit_spoken": "SOOP-tah kah-poh-TAH-sah-nah",
+         "cue_mid": "Let the hip relax, keep the head down"
+        },
+        {
+         "step": "8",
+         "name": "Figure four",
+         "side": "L",
+         "side_label": "Left ankle on right knee",
+         "duration_sec": 50,
+         "transition_sec": 5,
+         "mirror_group": "figure-four",
+         "cue": "Ankle over the opposite knee, draw both legs in.",
+         "easier": "Leave the foot on the floor",
+         "posture": "supine",
+         "sanskrit": "Supta Kapotasana",
+         "sanskrit_spoken": "SOOP-tah kah-poh-TAH-sah-nah",
+         "cue_mid": "Let the hip relax, keep the head down"
+        },
+        {
+         "step": "9",
+         "name": "Supine twist",
+         "side": "R",
+         "side_label": "Right side",
+         "duration_sec": 50,
+         "transition_sec": 4,
+         "mirror_group": "twist-supine",
+         "cue": "Knees drop to one side, both shoulders stay down.",
+         "easier": null,
+         "posture": "supine",
+         "sanskrit": "Supta Matsyendrasana",
+         "sanskrit_spoken": "SOOP-tah mahts-yen-DRAH-sah-nah",
+         "cue_mid": "Let the top shoulder drop toward the mat"
+        },
+        {
+         "step": "10",
+         "name": "Supine twist",
+         "side": "L",
+         "side_label": "Left side",
+         "duration_sec": 50,
+         "transition_sec": 4,
+         "mirror_group": "twist-supine",
+         "cue": "Knees drop to one side, both shoulders stay down.",
+         "easier": null,
+         "posture": "supine",
+         "sanskrit": "Supta Matsyendrasana",
+         "sanskrit_spoken": "SOOP-tah mahts-yen-DRAH-sah-nah",
+         "cue_mid": "Let the top shoulder drop toward the mat"
+        }
+       ],
+       "close": {
+        "name": "Legs up the wall",
+        "side": null,
+        "duration_sec": 120,
+        "transition_sec": 10,
+        "posture": "supine",
+        "cue_mid": null,
+        "cue": "Hips near a wall, legs resting up it. A chair works too.",
+        "sanskrit": "Viparita Karani",
+        "sanskrit_spoken": "vih-pah-REE-tah kah-RAH-nee"
+       },
+       "equipment": [
+        "mat"
+       ],
+       "extra": true,
+       "notes": "Easy the whole way, on the floor. Ends with 2 minutes of legs up the wall.",
+       "total_sec": 691,
+       "location_key": "office",
+       "load_config": {
+        "dumbbell": {
+         "mode": "numeric",
+         "step": 5,
+         "min": 5,
+         "max": 50
+        },
+        "machine": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 300
+        },
+        "cable": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 200
+        },
+        "smith": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 240,
+         "bar": 0,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "barbell": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 45,
+         "max": 285,
+         "bar": 45,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     },
+     {
+      "session_type": "mobility_core",
+      "display_name": "Mobility + core",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 4.0,
+      "target_hr_zone": null,
+      "est_duration_min": 20,
+      "blocks": {
+       "type": "circuit",
+       "display_name": "Mobility + core",
+       "location": "office gym",
+       "rounds": 2,
+       "rest_between_rounds_sec": 45,
+       "equipment": [
+        "mat"
+       ],
+       "exercises": [
+        {
+         "name": "Cat-cow",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "target_reps": 10,
+         "segment": 0
+        },
+        {
+         "name": "90/90 hip switch",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 6,
+         "segment": 0
+        },
+        {
+         "name": "Half-kneeling hip flexor stretch",
+         "format": "duration",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "duration_sec": 40,
+         "segment": 0
+        },
+        {
+         "name": "Thread the needle",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 6,
+         "segment": 0
+        },
+        {
+         "name": "Ankle rocks",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 10,
+         "segment": 0
+        },
+        {
+         "name": "Child's pose",
+         "format": "duration",
+         "rest_after_sec": 0,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "duration_sec": 45,
+         "segment": 0
+        },
+        {
+         "name": "Dead bug",
+         "format": "reps",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 8,
+         "segment": 1
+        },
+        {
+         "name": "Bird dog",
+         "format": "reps",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 8,
+         "segment": 1
+        },
+        {
+         "name": "Side plank",
+         "format": "duration",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "duration_sec": 20,
+         "segment": 1
+        },
+        {
+         "name": "Glute bridge",
+         "format": "reps",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "target_reps": 12,
+         "segment": 1
+        },
+        {
+         "name": "McGill curl-up",
+         "format": "reps",
+         "rest_after_sec": 45,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "target_reps": 5,
+         "segment": 1
+        }
+       ],
+       "setup_notes": [
+        "Easy range, no forcing. Stop well short of fatigue.",
+        "Not right before a lift."
+       ],
+       "extra": true,
+       "segments": [
+        {
+         "title": "Mobility",
+         "rounds": 1,
+         "rest_between_rounds_sec": 30
+        },
+        {
+         "title": "Core",
+         "rounds": 2,
+         "rest_between_rounds_sec": 45
+        }
+       ],
+       "location_key": "office",
+       "load_config": {
+        "dumbbell": {
+         "mode": "numeric",
+         "step": 5,
+         "min": 5,
+         "max": 50
+        },
+        "machine": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 300
+        },
+        "cable": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 200
+        },
+        "smith": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 240,
+         "bar": 0,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "barbell": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 45,
+         "max": 285,
+         "bar": 45,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     },
+     {
+      "session_type": "strength_full",
+      "display_name": "Circuit A",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 7.0,
+      "target_hr_zone": 3,
+      "est_duration_min": 60,
+      "blocks": {
+       "type": "circuit",
+       "display_name": "Circuit A",
+       "variant": "X",
+       "location": "office gym",
+       "rounds": 4,
+       "rest_between_rounds_sec": 60,
+       "segments": [
+        {
+         "title": "Fresh \u2014 unilateral",
+         "rounds": 3,
+         "rest_between_rounds_sec": 60
+        },
+        {
+         "title": "Density circuit",
+         "rounds": 4,
+         "rest_between_rounds_sec": 60
+        },
+        {
+         "title": "Trunk",
+         "rounds": 2,
+         "rest_between_rounds_sec": 30
+        }
+       ],
+       "exercises": [
+        {
+         "name": "DB split squat",
+         "format": "reps",
+         "segment": 0,
+         "rest_after_sec": 15,
+         "equipment_class": "dumbbell",
+         "target_reps": 8,
+         "notes": "3\u00d78 each side"
+        },
+        {
+         "name": "1-arm DB row",
+         "format": "reps",
+         "segment": 0,
+         "rest_after_sec": 15,
+         "equipment_class": "dumbbell",
+         "target_reps": 10,
+         "notes": "3\u00d710 each side"
+        },
+        {
+         "name": "DB goblet squat",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 15,
+         "equipment_class": "dumbbell",
+         "target_reps": 12,
+         "notes": "4\u00d712"
+        },
+        {
+         "name": "DB bench press",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 15,
+         "equipment_class": "dumbbell",
+         "target_reps": 10,
+         "notes": "4\u00d710; Movable bench \u2014 set it by the bike"
+        },
+        {
+         "name": "Chest-supported DB row",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 15,
+         "equipment_class": "dumbbell",
+         "target_reps": 12,
+         "notes": "4\u00d712; Incline bench. Swap: single-arm cable row if the functional trainer is free"
+        },
+        {
+         "name": "DB Romanian deadlift",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 15,
+         "equipment_class": "dumbbell",
+         "target_reps": 10,
+         "notes": "4\u00d710"
+        },
+        {
+         "name": "Upright bike \u2014 Z3",
+         "format": "duration",
+         "segment": 1,
+         "rest_after_sec": 15,
+         "equipment_class": "cardio",
+         "duration_sec": 180,
+         "notes": "4\u00d73 min; Z3 \u2014 heart rate from the watch"
+        },
+        {
+         "name": "Cable Pallof press",
+         "format": "reps",
+         "segment": 2,
+         "rest_after_sec": 10,
+         "equipment_class": "cable",
+         "target_reps": 10,
+         "notes": "2\u00d710 each side; Floor full? Do this, then an incline plank on a bench"
+        },
+        {
+         "name": "Dead bug",
+         "format": "reps",
+         "segment": 2,
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "target_reps": 10,
+         "notes": "2\u00d710 each side"
+        },
+        {
+         "name": "Side plank",
+         "format": "duration",
+         "segment": 2,
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "duration_sec": 60,
+         "notes": "2\u00d71 min; 30 s each side"
+        }
+       ],
+       "warmup": "8 min easy on the upright bike + hip / T-spine mobility",
+       "cooldown": "5 min easy + stretch",
+       "equipment": [
+        "DBs",
+        "flat bench",
+        "adjustable bench",
+        "functional trainer",
+        "upright bike",
+        "mat"
+       ],
+       "setup_notes": [
+        "Circuit A (X) \u2014 skill first, the hard rounds last.",
+        "Block 2: 4 rounds.",
+        "Progression, in order: +1 block-2 round \u2192 shorter rests \u2192 bike into Z3/Z4 \u2192 only then more load."
+       ],
+       "location_key": "office",
+       "load_config": {
+        "dumbbell": {
+         "mode": "numeric",
+         "step": 5,
+         "min": 5,
+         "max": 50
+        },
+        "machine": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 300
+        },
+        "cable": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 200
+        },
+        "smith": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 240,
+         "bar": 0,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "barbell": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 45,
+         "max": 285,
+         "bar": 45,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     },
+     {
+      "session_type": "strength_fb_a",
+      "display_name": "Full Body A",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 8.0,
+      "target_hr_zone": null,
+      "est_duration_min": 43,
+      "blocks": {
+       "type": "circuit",
+       "display_name": "Full Body A",
+       "variant": "A",
+       "location": "office gym",
+       "rounds": 3,
+       "rest_between_rounds_sec": 60,
+       "min_rest": true,
+       "unpaired_rest_sec": 120,
+       "segments": [
+        {
+         "title": "Pair 1",
+         "rounds": 3,
+         "rest_between_rounds_sec": 60
+        },
+        {
+         "title": "Pair 2",
+         "rounds": 3,
+         "rest_between_rounds_sec": 60
+        },
+        {
+         "title": "Pair 3",
+         "rounds": 3,
+         "rest_between_rounds_sec": 60
+        }
+       ],
+       "exercises": [
+        {
+         "name": "Smith squat",
+         "format": "reps",
+         "segment": 0,
+         "rest_after_sec": 90,
+         "min_rest_sec": 90,
+         "equipment_class": "smith",
+         "target_reps": 12,
+         "rep_low": 8,
+         "alt": {
+          "name": "DB goblet squat",
+          "equipment_class": "dumbbell"
+         },
+         "notes": "8-12 reps; Set the safety stops just below your lowest point"
+        },
+        {
+         "name": "1-arm DB row",
+         "format": "reps",
+         "segment": 0,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "dumbbell",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps each side"
+        },
+        {
+         "name": "Smith bench press",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "smith",
+         "target_reps": 12,
+         "rep_low": 8,
+         "alt": {
+          "name": "DB bench press",
+          "equipment_class": "dumbbell"
+         },
+         "notes": "8-12 reps; Set the safety stops just below your lowest point"
+        },
+        {
+         "name": "Cable face pull (rope)",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "cable",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps"
+        },
+        {
+         "name": "Bicep curl",
+         "format": "reps",
+         "segment": 2,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "dumbbell",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps"
+        },
+        {
+         "name": "Cable Pallof press",
+         "format": "reps",
+         "segment": 2,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "cable",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps each side"
+        }
+       ],
+       "warmup": "5 min easy, then one light set of the first lift",
+       "cooldown": "5 min easy + stretch",
+       "equipment": [
+        "Smith machine",
+        "DBs",
+        "adjustable bench",
+        "functional trainer",
+        "mat"
+       ],
+       "coach_notes": [
+        "Stop with about 2 good reps left.",
+        "Every set at 12 with good form: next weight up."
+       ],
+       "setup_notes": [
+        "Foundation: 3 rounds, learn the lifts",
+        "Stop with about 2 good reps left.",
+        "Every set at 12 with good form: next weight up."
+       ],
+       "location_key": "office",
+       "load_config": {
+        "dumbbell": {
+         "mode": "numeric",
+         "step": 5,
+         "min": 5,
+         "max": 50
+        },
+        "machine": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 300
+        },
+        "cable": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 200
+        },
+        "smith": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 240,
+         "bar": 0,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "barbell": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 45,
+         "max": 285,
+         "bar": 45,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     },
+     {
+      "session_type": "strength_fb_b",
+      "display_name": "Full Body B",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 8.0,
+      "target_hr_zone": null,
+      "est_duration_min": 44,
+      "blocks": {
+       "type": "circuit",
+       "display_name": "Full Body B",
+       "variant": "B",
+       "location": "office gym",
+       "rounds": 3,
+       "rest_between_rounds_sec": 60,
+       "min_rest": true,
+       "unpaired_rest_sec": 120,
+       "segments": [
+        {
+         "title": "Pair 1",
+         "rounds": 3,
+         "rest_between_rounds_sec": 60
+        },
+        {
+         "title": "Pair 2",
+         "rounds": 3,
+         "rest_between_rounds_sec": 60
+        },
+        {
+         "title": "Pair 3",
+         "rounds": 3,
+         "rest_between_rounds_sec": 60
+        }
+       ],
+       "exercises": [
+        {
+         "name": "DB Romanian deadlift",
+         "format": "reps",
+         "segment": 0,
+         "rest_after_sec": 90,
+         "min_rest_sec": 90,
+         "equipment_class": "dumbbell",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps"
+        },
+        {
+         "name": "Seated DB shoulder press",
+         "format": "reps",
+         "segment": 0,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "dumbbell",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps"
+        },
+        {
+         "name": "DB split squat",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 90,
+         "min_rest_sec": 90,
+         "equipment_class": "dumbbell",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps each side"
+        },
+        {
+         "name": "Kneeling cable pulldown",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "cable",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps"
+        },
+        {
+         "name": "Cable triceps pressdown",
+         "format": "reps",
+         "segment": 2,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "cable",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps"
+        },
+        {
+         "name": "Side plank",
+         "format": "duration",
+         "segment": 2,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "bodyweight",
+         "duration_sec": 60,
+         "notes": "30 s each side"
+        }
+       ],
+       "warmup": "5 min easy, then one light set of the first lift",
+       "cooldown": "5 min easy + stretch",
+       "equipment": [
+        "Smith machine",
+        "DBs",
+        "adjustable bench",
+        "functional trainer",
+        "mat"
+       ],
+       "coach_notes": [
+        "Stop with about 2 good reps left.",
+        "Every set at 12 with good form: next weight up."
+       ],
+       "setup_notes": [
+        "Foundation: 3 rounds, learn the lifts",
+        "Stop with about 2 good reps left.",
+        "Every set at 12 with good form: next weight up."
+       ],
+       "location_key": "office",
+       "load_config": {
+        "dumbbell": {
+         "mode": "numeric",
+         "step": 5,
+         "min": 5,
+         "max": 50
+        },
+        "machine": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 300
+        },
+        "cable": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 200
+        },
+        "smith": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 240,
+         "bar": 0,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "barbell": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 45,
+         "max": 285,
+         "bar": 45,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     },
+     {
+      "session_type": "strength_fb_c",
+      "display_name": "Full Body C",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 8.0,
+      "target_hr_zone": null,
+      "est_duration_min": 43,
+      "blocks": {
+       "type": "circuit",
+       "display_name": "Full Body C",
+       "variant": "C",
+       "location": "office gym",
+       "rounds": 3,
+       "rest_between_rounds_sec": 60,
+       "min_rest": true,
+       "unpaired_rest_sec": 120,
+       "segments": [
+        {
+         "title": "Pair 1",
+         "rounds": 3,
+         "rest_between_rounds_sec": 60
+        },
+        {
+         "title": "Pair 2",
+         "rounds": 3,
+         "rest_between_rounds_sec": 60
+        },
+        {
+         "title": "Pair 3",
+         "rounds": 3,
+         "rest_between_rounds_sec": 60
+        }
+       ],
+       "exercises": [
+        {
+         "name": "DB step-up",
+         "format": "reps",
+         "segment": 0,
+         "rest_after_sec": 90,
+         "min_rest_sec": 90,
+         "equipment_class": "dumbbell",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps each side"
+        },
+        {
+         "name": "Incline DB press",
+         "format": "reps",
+         "segment": 0,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "dumbbell",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps"
+        },
+        {
+         "name": "Chest-supported DB row",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "dumbbell",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps"
+        },
+        {
+         "name": "DB glute bridge",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "dumbbell",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps"
+        },
+        {
+         "name": "DB lateral raise",
+         "format": "reps",
+         "segment": 2,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "dumbbell",
+         "target_reps": 12,
+         "rep_low": 8,
+         "notes": "8-12 reps"
+        },
+        {
+         "name": "DB farmer carry",
+         "format": "duration",
+         "segment": 2,
+         "rest_after_sec": 60,
+         "min_rest_sec": 60,
+         "equipment_class": "dumbbell",
+         "duration_sec": 40,
+         "notes": "Heavy, tall, steady steps"
+        }
+       ],
+       "warmup": "5 min easy, then one light set of the first lift",
+       "cooldown": "5 min easy + stretch",
+       "equipment": [
+        "Smith machine",
+        "DBs",
+        "adjustable bench",
+        "functional trainer",
+        "mat"
+       ],
+       "coach_notes": [
+        "Stop with about 2 good reps left.",
+        "Every set at 12 with good form: next weight up."
+       ],
+       "setup_notes": [
+        "Foundation: 3 rounds, learn the lifts",
+        "Stop with about 2 good reps left.",
+        "Every set at 12 with good form: next weight up."
+       ],
+       "location_key": "office",
+       "load_config": {
+        "dumbbell": {
+         "mode": "numeric",
+         "step": 5,
+         "min": 5,
+         "max": 50
+        },
+        "machine": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 300
+        },
+        "cable": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 200
+        },
+        "smith": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 240,
+         "bar": 0,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "barbell": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 45,
+         "max": 285,
+         "bar": 45,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     }
+    ]
+   },
+   {
+    "key": "brown_deer",
+    "display": "Brown Deer",
+    "sessions": [
+     {
+      "session_type": "post_drive_yoga",
+      "display_name": "Post-drive yoga",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 2.0,
+      "target_hr_zone": null,
+      "est_duration_min": 12,
+      "blocks": {
+       "type": "recovery_flow",
+       "session_type": "post_drive_yoga",
+       "display_name": "Post-drive yoga",
+       "location": "Brown Deer",
+       "rounds": 1,
+       "hold_sec": 50,
+       "leadin_sec": 7,
+       "cue_mid_sec": 12,
+       "start_posture": "standing",
+       "pre": [],
+       "flow": [
+        {
+         "step": "1",
+         "name": "Cat-cow",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 60,
+         "transition_sec": 5,
+         "mirror_group": null,
+         "cue": "Hands and knees; round the back, then let it sink.",
+         "easier": null,
+         "posture": "quadruped",
+         "sanskrit": "Marjaryasana Bitilasana",
+         "sanskrit_spoken": "mar-jar-YAH-sah-nah bee-tee-LAH-sah-nah",
+         "cue_mid": "Slow, one breath each way"
+        },
+        {
+         "step": "2",
+         "name": "Child's pose",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 50,
+         "transition_sec": 4,
+         "mirror_group": null,
+         "cue": "Knees wide, hips back toward your heels, arms long.",
+         "easier": null,
+         "posture": "kneeling",
+         "sanskrit": "Balasana",
+         "sanskrit_spoken": "bah-LAH-sah-nah",
+         "cue_mid": "Let your forehead rest, widen your knees"
+        },
+        {
+         "step": "3",
+         "name": "Low lunge",
+         "side": "R",
+         "side_label": "Right leg forward",
+         "duration_sec": 50,
+         "transition_sec": 6,
+         "mirror_group": "low-lunge",
+         "cue": "Back knee down, hips forward and level, chest tall.",
+         "easier": "Fold the mat under the back knee",
+         "posture": "kneeling",
+         "sanskrit": "Anjaneyasana",
+         "sanskrit_spoken": "ahn-jah-nay-AH-sah-nah",
+         "cue_mid": "Tuck the tailbone, let the hip open"
+        },
+        {
+         "step": "4",
+         "name": "Low lunge",
+         "side": "L",
+         "side_label": "Left leg forward",
+         "duration_sec": 50,
+         "transition_sec": 6,
+         "mirror_group": "low-lunge",
+         "cue": "Back knee down, hips forward and level, chest tall.",
+         "easier": "Fold the mat under the back knee",
+         "posture": "kneeling",
+         "sanskrit": "Anjaneyasana",
+         "sanskrit_spoken": "ahn-jah-nay-AH-sah-nah",
+         "cue_mid": "Tuck the tailbone, let the hip open"
+        },
+        {
+         "step": "5",
+         "name": "Reclined hamstring stretch",
+         "side": "R",
+         "side_label": "Right leg up",
+         "duration_sec": 50,
+         "transition_sec": 6,
+         "mirror_group": "hamstring",
+         "cue": "On your back, hold behind one thigh and straighten the knee.",
+         "easier": "Keep the knee bent",
+         "posture": "supine",
+         "sanskrit": "Supta Padangusthasana",
+         "sanskrit_spoken": "SOOP-tah pah-dahn-goosh-TAH-sah-nah",
+         "cue_mid": "Soft knee, no pulling"
+        },
+        {
+         "step": "6",
+         "name": "Reclined hamstring stretch",
+         "side": "L",
+         "side_label": "Left leg up",
+         "duration_sec": 50,
+         "transition_sec": 6,
+         "mirror_group": "hamstring",
+         "cue": "On your back, hold behind one thigh and straighten the knee.",
+         "easier": "Keep the knee bent",
+         "posture": "supine",
+         "sanskrit": "Supta Padangusthasana",
+         "sanskrit_spoken": "SOOP-tah pah-dahn-goosh-TAH-sah-nah",
+         "cue_mid": "Soft knee, no pulling"
+        },
+        {
+         "step": "7",
+         "name": "Figure four",
+         "side": "R",
+         "side_label": "Right ankle on left knee",
+         "duration_sec": 50,
+         "transition_sec": 5,
+         "mirror_group": "figure-four",
+         "cue": "Ankle over the opposite knee, draw both legs in.",
+         "easier": "Leave the foot on the floor",
+         "posture": "supine",
+         "sanskrit": "Supta Kapotasana",
+         "sanskrit_spoken": "SOOP-tah kah-poh-TAH-sah-nah",
+         "cue_mid": "Let the hip relax, keep the head down"
+        },
+        {
+         "step": "8",
+         "name": "Figure four",
+         "side": "L",
+         "side_label": "Left ankle on right knee",
+         "duration_sec": 50,
+         "transition_sec": 5,
+         "mirror_group": "figure-four",
+         "cue": "Ankle over the opposite knee, draw both legs in.",
+         "easier": "Leave the foot on the floor",
+         "posture": "supine",
+         "sanskrit": "Supta Kapotasana",
+         "sanskrit_spoken": "SOOP-tah kah-poh-TAH-sah-nah",
+         "cue_mid": "Let the hip relax, keep the head down"
+        },
+        {
+         "step": "9",
+         "name": "Supine twist",
+         "side": "R",
+         "side_label": "Right side",
+         "duration_sec": 50,
+         "transition_sec": 4,
+         "mirror_group": "twist-supine",
+         "cue": "Knees drop to one side, both shoulders stay down.",
+         "easier": null,
+         "posture": "supine",
+         "sanskrit": "Supta Matsyendrasana",
+         "sanskrit_spoken": "SOOP-tah mahts-yen-DRAH-sah-nah",
+         "cue_mid": "Let the top shoulder drop toward the mat"
+        },
+        {
+         "step": "10",
+         "name": "Supine twist",
+         "side": "L",
+         "side_label": "Left side",
+         "duration_sec": 50,
+         "transition_sec": 4,
+         "mirror_group": "twist-supine",
+         "cue": "Knees drop to one side, both shoulders stay down.",
+         "easier": null,
+         "posture": "supine",
+         "sanskrit": "Supta Matsyendrasana",
+         "sanskrit_spoken": "SOOP-tah mahts-yen-DRAH-sah-nah",
+         "cue_mid": "Let the top shoulder drop toward the mat"
+        }
+       ],
+       "close": {
+        "name": "Legs up the wall",
+        "side": null,
+        "duration_sec": 120,
+        "transition_sec": 10,
+        "posture": "supine",
+        "cue_mid": null,
+        "cue": "Hips near a wall, legs resting up it. A chair works too.",
+        "sanskrit": "Viparita Karani",
+        "sanskrit_spoken": "vih-pah-REE-tah kah-RAH-nee"
+       },
+       "equipment": [
+        "mat"
+       ],
+       "extra": true,
+       "notes": "Easy the whole way, on the floor. Ends with 2 minutes of legs up the wall.",
+       "total_sec": 691,
+       "location_key": "brown_deer",
+       "load_config": {
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     },
+     {
+      "session_type": "mobility_core",
+      "display_name": "Mobility + core",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 4.0,
+      "target_hr_zone": null,
+      "est_duration_min": 20,
+      "blocks": {
+       "type": "circuit",
+       "display_name": "Mobility + core",
+       "location": "Brown Deer",
+       "rounds": 2,
+       "rest_between_rounds_sec": 45,
+       "equipment": [
+        "mat"
+       ],
+       "exercises": [
+        {
+         "name": "Cat-cow",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "target_reps": 10,
+         "segment": 0
+        },
+        {
+         "name": "90/90 hip switch",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 6,
+         "segment": 0
+        },
+        {
+         "name": "Half-kneeling hip flexor stretch",
+         "format": "duration",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "duration_sec": 40,
+         "segment": 0
+        },
+        {
+         "name": "Thread the needle",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 6,
+         "segment": 0
+        },
+        {
+         "name": "Ankle rocks",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 10,
+         "segment": 0
+        },
+        {
+         "name": "Child's pose",
+         "format": "duration",
+         "rest_after_sec": 0,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "duration_sec": 45,
+         "segment": 0
+        },
+        {
+         "name": "Dead bug",
+         "format": "reps",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 8,
+         "segment": 1
+        },
+        {
+         "name": "Bird dog",
+         "format": "reps",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 8,
+         "segment": 1
+        },
+        {
+         "name": "Side plank",
+         "format": "duration",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "duration_sec": 20,
+         "segment": 1
+        },
+        {
+         "name": "Glute bridge",
+         "format": "reps",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "target_reps": 12,
+         "segment": 1
+        },
+        {
+         "name": "McGill curl-up",
+         "format": "reps",
+         "rest_after_sec": 45,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "target_reps": 5,
+         "segment": 1
+        }
+       ],
+       "setup_notes": [
+        "Easy range, no forcing. Stop well short of fatigue.",
+        "Not right before a lift."
+       ],
+       "extra": true,
+       "segments": [
+        {
+         "title": "Mobility",
+         "rounds": 1,
+         "rest_between_rounds_sec": 30
+        },
+        {
+         "title": "Core",
+         "rounds": 2,
+         "rest_between_rounds_sec": 45
+        }
+       ],
+       "location_key": "brown_deer",
+       "load_config": {
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     }
+    ]
+   },
+   {
+    "key": "msp_home",
+    "display": "home",
+    "sessions": [
+     {
+      "session_type": "post_drive_yoga",
+      "display_name": "Post-drive yoga",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 2.0,
+      "target_hr_zone": null,
+      "est_duration_min": 12,
+      "blocks": {
+       "type": "recovery_flow",
+       "session_type": "post_drive_yoga",
+       "display_name": "Post-drive yoga",
+       "location": "home",
+       "rounds": 1,
+       "hold_sec": 50,
+       "leadin_sec": 7,
+       "cue_mid_sec": 12,
+       "start_posture": "standing",
+       "pre": [],
+       "flow": [
+        {
+         "step": "1",
+         "name": "Cat-cow",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 60,
+         "transition_sec": 5,
+         "mirror_group": null,
+         "cue": "Hands and knees; round the back, then let it sink.",
+         "easier": null,
+         "posture": "quadruped",
+         "sanskrit": "Marjaryasana Bitilasana",
+         "sanskrit_spoken": "mar-jar-YAH-sah-nah bee-tee-LAH-sah-nah",
+         "cue_mid": "Slow, one breath each way"
+        },
+        {
+         "step": "2",
+         "name": "Child's pose",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 50,
+         "transition_sec": 4,
+         "mirror_group": null,
+         "cue": "Knees wide, hips back toward your heels, arms long.",
+         "easier": null,
+         "posture": "kneeling",
+         "sanskrit": "Balasana",
+         "sanskrit_spoken": "bah-LAH-sah-nah",
+         "cue_mid": "Let your forehead rest, widen your knees"
+        },
+        {
+         "step": "3",
+         "name": "Low lunge",
+         "side": "R",
+         "side_label": "Right leg forward",
+         "duration_sec": 50,
+         "transition_sec": 6,
+         "mirror_group": "low-lunge",
+         "cue": "Back knee down, hips forward and level, chest tall.",
+         "easier": "Fold the mat under the back knee",
+         "posture": "kneeling",
+         "sanskrit": "Anjaneyasana",
+         "sanskrit_spoken": "ahn-jah-nay-AH-sah-nah",
+         "cue_mid": "Tuck the tailbone, let the hip open"
+        },
+        {
+         "step": "4",
+         "name": "Low lunge",
+         "side": "L",
+         "side_label": "Left leg forward",
+         "duration_sec": 50,
+         "transition_sec": 6,
+         "mirror_group": "low-lunge",
+         "cue": "Back knee down, hips forward and level, chest tall.",
+         "easier": "Fold the mat under the back knee",
+         "posture": "kneeling",
+         "sanskrit": "Anjaneyasana",
+         "sanskrit_spoken": "ahn-jah-nay-AH-sah-nah",
+         "cue_mid": "Tuck the tailbone, let the hip open"
+        },
+        {
+         "step": "5",
+         "name": "Reclined hamstring stretch",
+         "side": "R",
+         "side_label": "Right leg up",
+         "duration_sec": 50,
+         "transition_sec": 6,
+         "mirror_group": "hamstring",
+         "cue": "On your back, hold behind one thigh and straighten the knee.",
+         "easier": "Keep the knee bent",
+         "posture": "supine",
+         "sanskrit": "Supta Padangusthasana",
+         "sanskrit_spoken": "SOOP-tah pah-dahn-goosh-TAH-sah-nah",
+         "cue_mid": "Soft knee, no pulling"
+        },
+        {
+         "step": "6",
+         "name": "Reclined hamstring stretch",
+         "side": "L",
+         "side_label": "Left leg up",
+         "duration_sec": 50,
+         "transition_sec": 6,
+         "mirror_group": "hamstring",
+         "cue": "On your back, hold behind one thigh and straighten the knee.",
+         "easier": "Keep the knee bent",
+         "posture": "supine",
+         "sanskrit": "Supta Padangusthasana",
+         "sanskrit_spoken": "SOOP-tah pah-dahn-goosh-TAH-sah-nah",
+         "cue_mid": "Soft knee, no pulling"
+        },
+        {
+         "step": "7",
+         "name": "Figure four",
+         "side": "R",
+         "side_label": "Right ankle on left knee",
+         "duration_sec": 50,
+         "transition_sec": 5,
+         "mirror_group": "figure-four",
+         "cue": "Ankle over the opposite knee, draw both legs in.",
+         "easier": "Leave the foot on the floor",
+         "posture": "supine",
+         "sanskrit": "Supta Kapotasana",
+         "sanskrit_spoken": "SOOP-tah kah-poh-TAH-sah-nah",
+         "cue_mid": "Let the hip relax, keep the head down"
+        },
+        {
+         "step": "8",
+         "name": "Figure four",
+         "side": "L",
+         "side_label": "Left ankle on right knee",
+         "duration_sec": 50,
+         "transition_sec": 5,
+         "mirror_group": "figure-four",
+         "cue": "Ankle over the opposite knee, draw both legs in.",
+         "easier": "Leave the foot on the floor",
+         "posture": "supine",
+         "sanskrit": "Supta Kapotasana",
+         "sanskrit_spoken": "SOOP-tah kah-poh-TAH-sah-nah",
+         "cue_mid": "Let the hip relax, keep the head down"
+        },
+        {
+         "step": "9",
+         "name": "Supine twist",
+         "side": "R",
+         "side_label": "Right side",
+         "duration_sec": 50,
+         "transition_sec": 4,
+         "mirror_group": "twist-supine",
+         "cue": "Knees drop to one side, both shoulders stay down.",
+         "easier": null,
+         "posture": "supine",
+         "sanskrit": "Supta Matsyendrasana",
+         "sanskrit_spoken": "SOOP-tah mahts-yen-DRAH-sah-nah",
+         "cue_mid": "Let the top shoulder drop toward the mat"
+        },
+        {
+         "step": "10",
+         "name": "Supine twist",
+         "side": "L",
+         "side_label": "Left side",
+         "duration_sec": 50,
+         "transition_sec": 4,
+         "mirror_group": "twist-supine",
+         "cue": "Knees drop to one side, both shoulders stay down.",
+         "easier": null,
+         "posture": "supine",
+         "sanskrit": "Supta Matsyendrasana",
+         "sanskrit_spoken": "SOOP-tah mahts-yen-DRAH-sah-nah",
+         "cue_mid": "Let the top shoulder drop toward the mat"
+        }
+       ],
+       "close": {
+        "name": "Legs up the wall",
+        "side": null,
+        "duration_sec": 120,
+        "transition_sec": 10,
+        "posture": "supine",
+        "cue_mid": null,
+        "cue": "Hips near a wall, legs resting up it. A chair works too.",
+        "sanskrit": "Viparita Karani",
+        "sanskrit_spoken": "vih-pah-REE-tah kah-RAH-nee"
+       },
+       "equipment": [
+        "mat"
+       ],
+       "extra": true,
+       "notes": "Easy the whole way, on the floor. Ends with 2 minutes of legs up the wall.",
+       "total_sec": 691,
+       "location_key": "msp_home",
+       "load_config": {
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     },
+     {
+      "session_type": "mobility_core",
+      "display_name": "Mobility + core",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 4.0,
+      "target_hr_zone": null,
+      "est_duration_min": 20,
+      "blocks": {
+       "type": "circuit",
+       "display_name": "Mobility + core",
+       "location": "home",
+       "rounds": 2,
+       "rest_between_rounds_sec": 45,
+       "equipment": [
+        "mat"
+       ],
+       "exercises": [
+        {
+         "name": "Cat-cow",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "target_reps": 10,
+         "segment": 0
+        },
+        {
+         "name": "90/90 hip switch",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 6,
+         "segment": 0
+        },
+        {
+         "name": "Half-kneeling hip flexor stretch",
+         "format": "duration",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "duration_sec": 40,
+         "segment": 0
+        },
+        {
+         "name": "Thread the needle",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 6,
+         "segment": 0
+        },
+        {
+         "name": "Ankle rocks",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 10,
+         "segment": 0
+        },
+        {
+         "name": "Child's pose",
+         "format": "duration",
+         "rest_after_sec": 0,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "duration_sec": 45,
+         "segment": 0
+        },
+        {
+         "name": "Dead bug",
+         "format": "reps",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 8,
+         "segment": 1
+        },
+        {
+         "name": "Bird dog",
+         "format": "reps",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 8,
+         "segment": 1
+        },
+        {
+         "name": "Side plank",
+         "format": "duration",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "duration_sec": 20,
+         "segment": 1
+        },
+        {
+         "name": "Glute bridge",
+         "format": "reps",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "target_reps": 12,
+         "segment": 1
+        },
+        {
+         "name": "McGill curl-up",
+         "format": "reps",
+         "rest_after_sec": 45,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "target_reps": 5,
+         "segment": 1
+        }
+       ],
+       "setup_notes": [
+        "Easy range, no forcing. Stop well short of fatigue.",
+        "Not right before a lift."
+       ],
+       "extra": true,
+       "segments": [
+        {
+         "title": "Mobility",
+         "rounds": 1,
+         "rest_between_rounds_sec": 30
+        },
+        {
+         "title": "Core",
+         "rounds": 2,
+         "rest_between_rounds_sec": 45
+        }
+       ],
+       "location_key": "msp_home",
+       "load_config": {
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     }
+    ]
+   }
+  ]
+ }
+}

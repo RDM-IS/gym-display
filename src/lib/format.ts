@@ -27,6 +27,8 @@ const SESSION_LABELS: Record<SessionType, string> = {
   yoga_strength: "Yoga — Strength & Balance",
   core: "Core (easy)",
   mobility: "Mobility",
+  post_drive_yoga: "Post-drive yoga",
+  mobility_core: "Mobility + core",
   bodyweight_circuit: "Bodyweight circuit",
 };
 

@@ -19,6 +19,7 @@ import type {
   PrepStepsResponse,
   ShoppingResponse,
 } from "./prep";
+import type { WeekProgram } from "./week-program";
 import type { RcPrescriptionResponse } from "./row-circuit";
 import {
   SessionExpiredError,
@@ -367,6 +368,19 @@ export async function fetchStrengthNext(): Promise<FetchStrengthNextResult> {
     return { status: "ok", session_type: j.session_type, after: j.after ?? null };
   } catch (err) {
     return { status: "error", message: err instanceof Error ? err.message : "Failed to load." };
+  }
+}
+
+/** WEEK-PROGRAM: this week's plan. Null when the server doesn't have it yet
+ * (404) or the read failed: the page then shows no plan rather than a guess. */
+export async function fetchWeekProgram(): Promise<WeekProgram | null> {
+  try {
+    const res = await apiFetch("/api/health/week-program");
+    if (!res.ok) return null;
+    const j = (await res.json()) as WeekProgram;
+    return typeof j?.available === "boolean" && (!j.available || Array.isArray(j.days)) ? j : null;
+  } catch {
+    return null;
   }
 }
 

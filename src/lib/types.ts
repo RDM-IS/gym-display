@@ -29,6 +29,9 @@ export type SessionType =
   // forced SESSION_LABELS to name them.
   | "core"
   | "mobility"
+  // WEEK-PROGRAM (2026-12-23): ad hoc extras, never plan rows.
+  | "post_drive_yoga"
+  | "mobility_core"
   // BW-CIRCUIT (2026-09-29). Swappable onto any day, so it reaches health.plan
   // and migration 049 widens that CHECK. The UNION goes first, as always: adding
   // it here is what breaks the build at SESSION_LABELS until the value is named.

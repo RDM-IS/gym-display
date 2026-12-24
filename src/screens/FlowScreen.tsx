@@ -310,7 +310,7 @@ function FlowRun({ plan, onRunningChange, onNavigate }: Props) {
         <div className="meta">{formatPlanDate(plan)}</div>
         <div className="h1">{blocks.display_name || "Recovery Flow"}</div>
         <div className="h2 dim">
-          {formatClock(totalSec)} · {blocks.rounds} rounds
+          {formatClock(totalSec)} · {blocks.rounds} round{blocks.rounds === 1 ? "" : "s"}
           {blocks.location ? ` · ${blocks.location}` : ""}
         </div>
         {/* YOGA-5. Deliberately on the ready screen and nowhere else: these

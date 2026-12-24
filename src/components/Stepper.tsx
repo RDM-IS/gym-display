@@ -21,6 +21,8 @@ interface Props {
   /** When set, the only values the stepper may take (ascending): −/+ move to
    * the neighbouring value and a keypad entry snaps to the nearest one. */
   values?: readonly number[] | null;
+  /** Show the value as text ("2:00"). There is no keypad then: − and + only. */
+  format?: (v: number) => string;
 }
 
 const HOLD_DELAY_MS = 400;
@@ -69,6 +71,7 @@ export default function Stepper({
   sub,
   allowDecimal,
   values,
+  format,
 }: Props) {
   const allowed = values && values.length > 0 ? values : null;
   const [keypadOpen, setKeypadOpen] = useState(false);
@@ -155,10 +158,11 @@ export default function Stepper({
           type="button"
           className="stepper-value mono"
           disabled={disabled}
-          onClick={() => setKeypadOpen(true)}
-          aria-label={`${label} ${value == null ? "not set" : prettyNum(value)}${unit ? ` ${unit}` : ""}, tap to enter`}
+          onClick={() => { if (!format) setKeypadOpen(true); }}
+          aria-label={format && value != null ? `${label} ${format(value)}`
+            : `${label} ${value == null ? "not set" : prettyNum(value)}${unit ? ` ${unit}` : ""}, tap to enter`}
         >
-          {value == null ? "—" : prettyNum(value)}
+          {value == null ? "—" : format ? format(value) : prettyNum(value)}
         </button>
         <button
           className="stepper-btn"

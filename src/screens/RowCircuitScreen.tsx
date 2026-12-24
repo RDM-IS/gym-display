@@ -54,7 +54,8 @@ import {
 // ---------------------------------------------------------------------------
 
 interface Props {
-  kind?: RcKind;
+  /** Sprints have their own start screen (SprintsScreen). */
+  kind?: Exclude<RcKind, "sprints">;
   /** The day's planned row this session IS, when launched from Today. */
   planId?: number | null;
   onRunningChange?: (running: boolean) => void;
@@ -84,6 +85,7 @@ function figureFor(items: RcItem[], index: number, machine: string | null = "Row
  * there is no bike figure yet, so a ride shows none rather than a wrong one. */
 const MACHINE_FIGURE: Record<RcKind, string | null> = {
   circuit: "Rowing machine", ladder: "Rowing machine", ride: null, run: "Jog in place",
+  sprints: "Rowing machine",
 };
 type Phase = "ready" | "running" | "done";
 type Load =
@@ -100,6 +102,7 @@ function clock(sec: number): string {
 
 const TITLES: Record<RcKind, string> = {
   circuit: "Row circuit", ladder: "Row ladder", ride: "Ride ladder", run: "Run ladder",
+  sprints: "Row sprints",
 };
 
 export default function RowCircuitScreen({ kind = "circuit", planId = null, onRunningChange, onExit }: Props) {
@@ -250,7 +253,7 @@ function ReadyScreen({ rx, lever, restMode, onRounds, onLever, onRestMode, onSta
 
 type LogStatus = "idle" | "ok" | "queued" | "error";
 
-function RunScreen({ rx, lever, restMode, owner, onDone, done, onExit }: {
+export function RunScreen({ rx, lever, restMode, owner, onDone, done, onExit }: {
   rx: RcPrescription; lever: Lever; restMode: RestMode; owner: LogOwner;
   onDone: () => void; done: boolean; onExit?: () => void;
 }) {
@@ -486,7 +489,7 @@ function RunScreen({ rx, lever, restMode, owner, onDone, done, onExit }: {
               const { state: s2, events } = skip(items, stateRef.current, Date.now());
               commit(s2); handle(events);
             }}>Skip ›</button>
-          {rx.kind === "ladder" && (
+          {(rx.kind === "ladder" || rx.kind === "sprints") && (
             <button type="button" className="btn rc-skip rc-end" data-no-tap data-testid="rc-end-early"
               onClick={() => {
                 const { state: s2, events } = jumpToFinal(items, stateRef.current, Date.now());
