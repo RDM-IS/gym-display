@@ -78,3 +78,20 @@ test("the open music player pushes the buttons up instead of covering them", asy
   await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-layout-music-open.png` });
   expect(row.y + row.height).toBeLessThanOrEqual(music.y);
 });
+
+test("ending mobility early shows the moves done, records them, and asks for no effort score", async ({ page }) => {
+  await openLibrary(page);
+  const notes: string[] = [];
+  page.on("request", (r) => { const n = r.url().endsWith("/log") && r.method() === "POST" ? r.postDataJSON().notes : null; if (n) notes.push(n); });
+  await wheel(page, /^Mobility/, /^Mobility \d/);
+  await start(page);
+  await page.getByRole("button", { name: "Set done" }).tap();
+  await page.getByRole("button", { name: "More controls" }).tap();
+  await page.getByRole("button", { name: "End workout" }).tap();
+  await expect(page.getByTestId("gentle-summary")).toContainText(/takes \d+ moves to count as done/);
+  await expect(page.getByText(/RPE/)).toHaveCount(0);
+  await page.screenshot({ path: `e2e/screenshots/${test.info().project.name}-gentle-end.png` });
+  await expect.poll(() => notes).toEqual([expect.stringMatching(/^mobility: 1 of \d+ moves done, 0 min$/)]);
+  await page.getByRole("button", { name: "End workout" }).tap();
+  await expect(page.getByTestId("gentle-summary")).toHaveCount(0);
+});

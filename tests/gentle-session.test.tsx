@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WorkoutScreen from "../src/screens/WorkoutScreen";
+import DoneScreen from "../src/screens/DoneScreen";
 import { flattenBlocksToSteps } from "../src/lib/steps";
 import { summaryLine } from "../src/lib/row-circuit";
 import type { LogExerciseIn, Plan } from "../src/lib/types";
@@ -110,6 +111,103 @@ describe("a move is logged once, whatever he did before finishing it", () => {
     fireEvent.click(screen.getByRole("button", { name: "Resume" }));
     await wait(25_000);
     expect(names()).toEqual(["Cat-cow", "Ankle rocks", "Child's pose"]);
+  });
+});
+
+describe("leaving the app", () => {
+  let vis = "visible";
+  const go = (v: string) => act(async () => { vis = v; document.dispatchEvent(new Event("visibilitychange")); });
+  beforeEach(() => {
+    vis = "visible";
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => vis });
+  });
+  afterEach(() => { delete (document as unknown as Record<string, unknown>).visibilityState; });
+  const toHold = async () => {
+    for (const b of ["Set done", "Set done"]) { fireEvent.click(screen.getByRole("button", { name: b })); await wait(5_600); }
+  };
+
+  it("holds the clock, does not finish a hold for him, and carries on when he is back", async () => {
+    render(<Host onDone={vi.fn()} />);
+    await wait(300);
+    await toHold();
+    await go("hidden");
+    await wait(60_000);
+    expect(names().filter(Boolean)).toEqual(["Cat-cow", "Ankle rocks"]);
+    await go("visible");
+    expect(screen.queryByText("Paused")).toBeNull();
+    await wait(25_000);
+    expect(names().filter(Boolean)).toEqual(["Cat-cow", "Ankle rocks", "Child's pose"]);
+  });
+
+  it("does not undo a pause he chose", async () => {
+    render(<Host onDone={vi.fn()} />);
+    await wait(300);
+    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+    await go("hidden");
+    await go("visible");
+    expect(screen.getByText("Paused")).toBeDefined();
+  });
+
+  it("records the session once it is past half, and not before", async () => {
+    render(<Host onDone={vi.fn()} />);
+    await wait(300);
+    fireEvent.click(screen.getByRole("button", { name: "Set done" }));
+    await wait(5_600);
+    await go("hidden"); await go("visible");
+    expect(posts.some((p) => p.log_type === "session_summary")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Set done" }));
+    await wait(500);
+    await go("hidden"); await go("visible"); await go("hidden");
+    expect(posts.filter((p) => p.log_type === "session_summary").map((p) => p.notes)).toEqual(
+      [expect.stringMatching(/^mobility: 2 of 3 moves done, 0 min$/)]);
+  });
+
+  it("a lifting rest waits too", async () => {
+    const plan = { ...PLAN, session_type: "strength_a", blocks: { ...PLAN.blocks, warmup_min: undefined } } as unknown as Plan;
+    render(<WorkoutScreen plan={plan} sessionSets={{}} serverLoggedCount={{}} lastLogged={{}} hasSummary={false}
+      onLoggedSet={() => {}} onSummaryLogged={() => {}} onDone={() => {}} onBackToHome={() => {}} />);
+    await wait(300);
+    await go("hidden");
+    await wait(1000);
+    expect(screen.getByText("Paused")).toBeDefined();
+    await go("visible");
+    expect(screen.queryByText("Paused")).toBeNull();
+  });
+});
+
+describe("the end of mobility or core", () => {
+  const done = (id: number, n: Record<string, number>, onBack = vi.fn()) => {
+    render(<DoneScreen plan={{ ...PLAN, plan_id: id }} total_elapsed_sec={260} sessionSets={{}} serverLoggedCount={n}
+      lastLogged={{}} hasSummary={false} onLoggedSet={() => {}} onSummaryLogged={() => {}} onBack={onBack} />);
+    return onBack;
+  };
+  it("records itself, asks for no effort score, and End just leaves", async () => {
+    const onBack = done(9101, { "Cat-cow": 1, "Ankle rocks": 1 });
+    await wait(10);
+    expect(screen.queryByText(/RPE/)).toBeNull();
+    expect(screen.getByText("2 of 3 moves done.")).toBeDefined();
+    expect(screen.getByText("Counts as done.")).toBeDefined();
+    expect(posts.map((p) => [p.log_type, p.notes])).toEqual([["session_summary", "mobility: 2 of 3 moves done, 4 min"]]);
+    fireEvent.click(screen.getByRole("button", { name: "End workout" }));
+    await wait(10);
+    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(posts).toHaveLength(1);
+    cleanup();
+    done(9101, { "Cat-cow": 1, "Ankle rocks": 1 });        // back to the same screen
+    await wait(10);
+    expect(posts).toHaveLength(1);
+  });
+  it("under half says what it takes; nothing done saves nothing", async () => {
+    done(9102, { "Cat-cow": 1 });
+    await wait(10);
+    expect(screen.getByText(/takes 2 moves to count/)).toBeDefined();
+    expect(screen.getByText("Ended early")).toBeDefined();
+    cleanup(); posts = [];
+    const onBack = done(9103, {});
+    fireEvent.click(screen.getByRole("button", { name: "End workout" }));
+    await wait(10);
+    expect(onBack).toHaveBeenCalled();
+    expect(posts).toEqual([]);
   });
 });
 

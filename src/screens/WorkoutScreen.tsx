@@ -6,7 +6,7 @@ import {
   promptTarget,
   repsLeftHint,
 } from "../lib/strength-cues";
-import { speak } from "../lib/audio";
+import { speak, stopSpeech } from "../lib/audio";
 import StrengthTiles from "../components/StrengthTiles";
 import { submitLog } from "../lib/log-queue";
 import MusicPlayer from "../components/MusicPlayer";
@@ -65,9 +65,7 @@ import JourneyMap from "../components/JourneyMap";
 import InlineExerciseLogger from "../components/InlineExerciseLogger";
 import { exerciseTags } from "../lib/adjustment";
 import LogPanel from "./LogPanel";
-
-/** No weight, no effort target: shown by figure and cards. */
-const GENTLE = new Set<string>(["mobility", "core", "mobility_core"]);
+import { GENTLE, gentleSummary, movesDone, movesNeeded } from "../lib/gentle";
 
 const TINT_CLASS: Record<Step["kind"], string> = {
   warmup: "tint--warmup",
@@ -372,6 +370,44 @@ function WorkoutRun({
       set_num: setNum, reps_done: reps, weight_lbs: null, rpe_actual: null, is_skipped: false, notes: null,
       duration_sec: ex.format === "reps" ? null : heldSec(ex) }] });
   }, [doneKey, gentleEx, plan, sessionSets, serverLoggedCount, onLoggedSet, state.status]);
+
+  // Leaving the app pauses, and coming back carries on, the same as yoga. A
+  // pause he chose himself stays. Mobility and core past half also record
+  // themselves on the way out, in case he doesn't come back.
+  const atAway = useRef<{ status: string; summary: () => void }>({ status: "", summary: () => {} });
+  const awaySent = useRef(false);
+  atAway.current = { status: state.status, summary: () => {
+    if (!gentle || awaySent.current) return;
+    const m = movesDone(plan, sessionSets, serverLoggedCount);
+    if (m.done === 0 || m.done < movesNeeded(m.total)) return;
+    awaySent.current = true;
+    void submitLog(gentleSummary(plan, m, elapsed), { keepalive: true });
+  } };
+  useEffect(() => {
+    let byItself = false;
+    function away() {
+      if (atAway.current.status === "running" && !byItself) {
+        byItself = true;
+        dispatch({ type: "PAUSE", now_ms: performance.now() });
+        stopSpeech();
+      }
+      if (atAway.current.status !== "done") atAway.current.summary();
+    }
+    function onVis() {
+      if (document.visibilityState === "hidden") { away(); return; }
+      if (!byItself) return;
+      byItself = false;
+      const t = performance.now();
+      setNow(t);
+      dispatch({ type: "RESUME", now_ms: t });
+    }
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", away);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pagehide", away);
+    };
+  }, []);
 
   // ── Actions ────────────────────────────────────────────────────────────
   function togglePause() {

@@ -18,6 +18,7 @@ import {
   type SessionSets,
   type SetEntry,
 } from "../lib/log-state";
+import { GENTLE } from "../lib/gentle";
 import type {
   Blocks,
   Finisher,
@@ -265,6 +266,9 @@ export default function LogPanel({
             onSummaryLogged={onSummaryLogged}
             onFinished={onFinish}
           />
+        ) : GENTLE.has(plan.session_type) ? (
+          // The next screen records it: there is no effort score to give.
+          <button className="log-save log-finish" type="button" onClick={onFinish}>End workout</button>
         ) : (
         <SummaryCard
           state={state}
