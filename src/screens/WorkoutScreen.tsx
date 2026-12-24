@@ -376,8 +376,12 @@ function WorkoutRun({
   // ── Actions ────────────────────────────────────────────────────────────
   function togglePause() {
     haptic();
-    if (state.status === "running") dispatch({ type: "PAUSE", now_ms: performance.now() });
-    else if (state.status === "paused") dispatch({ type: "RESUME", now_ms: performance.now() });
+    const t = performance.now();
+    // The clock stood still while paused. Move it with the resume, or one frame
+    // shows the step as it was that long ago: the other side, and its cue again.
+    setNow(t);
+    if (state.status === "running") dispatch({ type: "PAUSE", now_ms: t });
+    else if (state.status === "paused") dispatch({ type: "RESUME", now_ms: t });
   }
   function restartStep() {
     dispatch({ type: "RESTART_STEP", now_ms: performance.now() });

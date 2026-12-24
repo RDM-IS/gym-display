@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import WorkoutScreen from "../src/screens/WorkoutScreen";
 import { heldSec, sideNow } from "../src/lib/sides";
+import * as audio from "../src/lib/audio";
 import { flattenBlocksToSteps } from "../src/lib/steps";
 import { exercisePlanLine } from "../src/components/PlanDayDetail";
 import SetupScreen from "../src/screens/SetupScreen";
@@ -71,6 +72,24 @@ describe("side, swap, side", () => {
     expect(screen.getByText("Second side")).toBeDefined();
     await wait(21_000);
     expect(posts.map((p) => p.sets[0].duration_sec)).toEqual([40]);
+  });
+
+  it("resuming never replays a cue or flashes the other side", async () => {
+    const said = vi.spyOn(audio, "speak").mockImplementation(() => {});
+    render(<WorkoutScreen plan={PLAN} sessionSets={{}} serverLoggedCount={{}} lastLogged={{}} hasSummary={false}
+      onLoggedSet={() => {}} onSummaryLogged={() => {}} onDone={() => {}} onBackToHome={() => {}} />);
+    const swaps = () => said.mock.calls.filter(([t]) => t === "Switch sides.").length;
+    for (const [until, label] of [[23_000, "swap"], [12_000, "Second side"]] as const) {
+      await wait(until);
+      fireEvent.click(screen.getByRole("button", { name: "Pause" }));
+      await wait(15_000);
+      fireEvent.click(screen.getByRole("button", { name: "Resume" }));
+      if (label === "swap") expect(screen.getByTestId("switch-sides")).toBeDefined();
+      else expect(screen.getByText(label)).toBeDefined();
+      await wait(300);
+      expect(swaps()).toBe(1);
+    }
+    said.mockRestore();
   });
 
   it("the setup list and the day detail say one side", () => {
