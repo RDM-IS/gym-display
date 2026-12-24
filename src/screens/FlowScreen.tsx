@@ -30,6 +30,7 @@ import {
   DEFAULT_CUE_MID_SEC,
   DEFAULT_LEADIN_SEC,
   buildFlowTimeline,
+  finishedKind,
   flowLogNotes,
   flowTotalSec,
   formatClock,
@@ -76,7 +77,8 @@ function now(): number {
  * length read from the seeded table, with the short cue; then the hold.
  * Switch sides and round changes keep their own screens. No tones anywhere —
  * voice only. Logs complete / partial by itself. Tap to pause (transitions
- * too), swipe to skip — both optional. */
+ * too). Back, Skip and End are buttons in the header (Ryan, 2026-12-23: "can
+ * pause, but not skip or end"); a swipe still skips. All optional. */
 // MUSIC-1: the player is mounted by the WRAPPER, not inside FlowFlow below.
 // FlowScreen returns a different tree for each phase (invalid / ready / running)
 // and the running tree re-renders on every step, so a player placed inside any
@@ -132,6 +134,7 @@ function FlowRun({ plan, onRunningChange, onNavigate }: Props) {
   const autoPausedRef = useRef(false);
   const partialLoggedRef = useRef(false);
   const completeLoggedRef = useRef(false);
+  const [asking, setAsking] = useState(false);   // "End yoga?"
   const pointerRef = useRef<{ x: number; y: number; t: number; id: number } | null>(null);
 
   const commit = useCallback((s: FlowState) => {
@@ -158,10 +161,20 @@ function FlowRun({ plan, onRunningChange, onNavigate }: Props) {
         }],
       };
       const r = await submitLog(body, { keepalive });
-      if (kind === "complete") setLogStatus(r.status === "error" ? "error" : r.status);
+      if (phaseRef.current === "done" || kind === "complete") setLogStatus(r.status === "error" ? "error" : r.status);
     },
     [plan.plan_id, totalSec],
   );
+
+  /** Once, however it ended: ran out, skipped past the last pose, or End. */
+  const finish = useCallback(() => {
+    if (completeLoggedRef.current) return;
+    completeLoggedRef.current = true;
+    phaseRef.current = "done";
+    setPhase("done");
+    void releaseWakeLock();
+    void log(finishedKind(stateRef.current.elapsedMs, totalSec), false);
+  }, [log, totalSec]);
 
   const handleEvents = useCallback(
     (events: FlowEvent[]) => {
@@ -179,16 +192,11 @@ function FlowRun({ plan, onRunningChange, onNavigate }: Props) {
           speak(items[e.next].leadIn);
         } else if (e.type === "done") {
           speak("Flow complete");
-          setPhase("done");
-          void releaseWakeLock();
-          if (!completeLoggedRef.current) {
-            completeLoggedRef.current = true;
-            void log("complete", false);
-          }
+          finish();
         }
       }
     },
-    [items, log],
+    [items, finish],
   );
 
   // The clock: elapsed wall time, applied in ticks. Paused time never counts.
@@ -266,6 +274,16 @@ function FlowRun({ plan, onRunningChange, onNavigate }: Props) {
     lastRef.current = now();
     if (!s.paused) stopSpeech();
     commit({ ...s, paused: !s.paused });
+  }
+
+  function askEnd() {
+    if (!stateRef.current.paused) togglePause();
+    setAsking(true);
+  }
+
+  function keepGoing() {
+    setAsking(false);
+    if (stateRef.current.paused) togglePause();
   }
 
   function skip(dir: 1 | -1) {
@@ -382,8 +400,14 @@ function FlowRun({ plan, onRunningChange, onNavigate }: Props) {
   if (phase === "done") {
     return (
       <div className="screen screen--center flow-done" data-testid="flow-done">
-        <div className="h1">Recovery Flow complete</div>
-        <div className="h2 dim">{Math.floor(state.elapsedMs / 60000)} min</div>
+        <div className="h1">
+          {blocks.display_name || "Recovery Flow"}{" "}
+          {finishedKind(state.elapsedMs, totalSec) === "complete" ? "complete" : "ended early"}
+        </div>
+        <div className="h2 dim">
+          {Math.floor(state.elapsedMs / 60000)} min
+          {finishedKind(state.elapsedMs, totalSec) === "partial" && " · under half, so it doesn't count as done"}
+        </div>
         <div className="desc" data-testid="flow-log-status">
           {logStatus === "ok" ? "Logged ✓"
             : logStatus === "queued" ? "Saved offline ✓ — will sync"
@@ -415,6 +439,11 @@ function FlowRun({ plan, onRunningChange, onNavigate }: Props) {
       <div className="flow-head">
         <span className="flow-round" data-testid="flow-round">{roundLabel}</span>
         <span className="mono dim">{formatClock(remainingTotalSec(items, state))} left</span>
+        <div className="flow-controls" data-no-swipe onPointerUp={(e) => e.stopPropagation()}>
+          <button type="button" className="btn" aria-label="Previous pose" disabled={state.index === 0}
+                  onClick={() => skip(-1)}>◀ Back</button>
+          <button type="button" className="btn" aria-label="Skip this pose" onClick={() => skip(1)}>Skip ▶</button>
+          <button type="button" className="btn" aria-label="End yoga" onClick={askEnd}>End</button>
         {audio !== "unsupported" && (
           <button
             type="button"
@@ -427,6 +456,7 @@ function FlowRun({ plan, onRunningChange, onNavigate }: Props) {
             {isMuted() ? "🔇" : "🔊"}
           </button>
         )}
+        </div>
       </div>
 
       <div className={`flow-body${hasPoseArt(item.name) ? " flow-body--figure" : ""}`}
@@ -491,7 +521,16 @@ function FlowRun({ plan, onRunningChange, onNavigate }: Props) {
           <div className="flow-move">Move into position · <span className="mono">{secLeft}</span></div>
         </div>
       )}
-      {state.paused && (
+      {asking ? (
+        <div className="flow-paused flow-ask" data-testid="flow-ask" role="dialog" aria-label="End yoga?"
+             data-no-swipe onPointerUp={(e) => e.stopPropagation()}>
+          <div>End here?</div>
+          <div className="flow-ask-row">
+            <button type="button" className="btn" onClick={keepGoing}>Keep going</button>
+            <button type="button" className="btn btn--primary" onClick={() => { stopSpeech(); finish(); }}>End and save</button>
+          </div>
+        </div>
+      ) : state.paused && (
         <div className="flow-paused" data-testid="flow-paused">Paused — tap to resume</div>
       )}
     </div>

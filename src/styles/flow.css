@@ -53,6 +53,10 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+/* Above the full-screen Switch sides / Paused cards, so Skip and End always work. */
+.flow-head { position: relative; z-index: 1; flex-wrap: wrap; }
+.flow-controls { display: flex; align-items: center; gap: 8px; letter-spacing: normal; text-transform: none; }
+.flow-controls .btn:disabled { opacity: 0.35; }
 .flow-round { color: var(--accent); }
 .flow-mute { min-width: var(--tap); min-height: var(--tap); font-size: 24px; }
 
@@ -76,7 +80,7 @@
 /* ── YOGA-2 pose figures ─────────────────────────────────────────────── */
 /* Line drawings take the foreground token; the box size is fixed in CSS so
    nothing shifts when a figure paints. Figures never take pointer input —
-   the flow stays tap-to-pause / swipe-to-skip only. */
+   a tap anywhere still pauses. */
 .pose-figure {
   color: var(--fg);
   pointer-events: none;
@@ -205,6 +209,10 @@
   font-size: 48px;
   font-weight: 800;
 }
+
+.flow-ask { flex-direction: column; gap: 28px; z-index: 2; background: rgba(10, 10, 10, 0.94); }
+.flow-ask-row { display: flex; gap: 16px; }
+.flow-ask-row .btn { min-height: 72px; min-width: 200px; font-size: 22px; }
 
 @media (max-width: 700px) {
   .flow-figure { height: calc(var(--vvh, 100dvh) * 0.32); }

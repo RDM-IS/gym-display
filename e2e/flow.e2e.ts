@@ -406,3 +406,28 @@ test("active pose shows its figure, mirrored per side, with no layout shift", as
   await expect(figure).toHaveAttribute("data-mirrored", "true");
   await shot(page, "flow-10-figure-lunge-left");
 });
+
+test("Back, Skip and End are on screen in every state, and work", async ({ page }) => {
+  await mockApi(page, HOME_PLAN);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Start", exact: true }).tap();
+  const skip = page.getByRole("button", { name: "Skip this pose" });
+  const vp = page.viewportSize()!;
+  for (const name of ["Previous pose", "Skip this pose", "End yoga"]) {
+    const b = (await page.getByRole("button", { name }).boundingBox())!;
+    expect(b.height, name).toBeGreaterThanOrEqual(56);
+    expect(b.x + b.width, name).toBeLessThanOrEqual(vp.width);
+  }
+  // Through a Switch sides card: a real tap fails if the card covers the button.
+  for (let i = 0; i < 30 && !(await page.getByTestId("flow-switch").isVisible()); i++) await skip.tap();
+  await expect(page.getByTestId("flow-switch")).toBeVisible();
+  await shot(page, "flow-controls-switch");
+  await skip.tap();
+  await shot(page, "flow-controls-pose");
+  await page.getByRole("button", { name: "End yoga" }).tap();
+  await expect(page.getByTestId("flow-ask")).toBeVisible();
+  await shot(page, "flow-controls-end");
+  await page.getByRole("button", { name: "End and save" }).tap();
+  await expect(page.getByTestId("flow-log-status")).toContainText("Logged");
+  await shot(page, "flow-controls-done");
+});
