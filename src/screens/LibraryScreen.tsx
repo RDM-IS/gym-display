@@ -3,6 +3,8 @@ import { fetchLibrary, fetchRecommend, fetchStrengthNext, postMakeup, type Fetch
          type Recommendation } from "../lib/api";
 import { ADHOC_PLAN_ID } from "../lib/adhoc";
 import { FULL_BODY_TYPES, STRENGTH_TYPES, strengthLabel } from "../lib/format";
+import Wheel from "../components/Wheel";
+import { buildMenu, type MenuGo } from "../lib/menu";
 import WeekPlanCard from "../components/WeekPlanCard";
 import type { PlanStart } from "../lib/week-program";
 import { counterView, countsTypes } from "../lib/strengthCounter";
@@ -149,6 +151,13 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
       if (s.ladder === "ladder") onOpenRowLadder?.(); else onOpenLadder?.(s.ladder);
     } else onOpenCardio?.(s);
   };
+  const go = (g: MenuGo) => {
+    if (g.type !== "open") return startPlan(g);
+    if (g.screen === "row_circuit") onOpenRowCircuit?.();
+    else if (g.screen === "ladder") onOpenRowLadder?.();
+    else if (g.screen === "sprints") onOpenCardio?.("sprints");
+    else onOpenLadder?.(g.screen);
+  };
 
   return (
     <div className="screen screen--scroll library">
@@ -157,7 +166,6 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
            data-tone={counter.tone} role="status">
         {counter.text}
       </div>
-      <WeekPlanCard canStart={canStart} onStart={startPlan} />
       {data.makeup?.offer && !dayOff && (
         <div className="log-card library-makeup">
           <div className="log-card-name">Make up {data.makeup.offer.display_name}</div>
@@ -227,6 +235,14 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
           Built for {data.generated_on} — send "rebuild sessions" to Artemis.
         </p>
       )}
+      {/* WHEEL: the plan beside the picker. Everything below is the same set of
+          sessions as a list, one tap away. */}
+      <div className="library-top">
+        <WeekPlanCard canStart={canStart} onStart={startPlan} />
+        {location && <Wheel root={buildMenu(location, nextStrength)} onGo={go} />}
+      </div>
+      <details className="library-all">
+        <summary className="btn" data-testid="library-list">All sessions as a list</summary>
       {location && (
         <QuickStart
           // RECOMMEND: only for TODAY'S room -- a highlight on a room he has
@@ -265,6 +281,7 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
         Extras are low-impact work on top of the plan — they count toward your
         history, never against it.
       </p>
+      </details>
     </div>
   );
 }

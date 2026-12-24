@@ -42,6 +42,7 @@ test("today's plan, the week, and the post-drive flow", async ({ page }) => {
 
 test("the combined mobility and core session opens", async ({ page }) => {
   await open(page);
+  await expect(page.getByTestId("wheel").getByRole("button")).toHaveText([/Cardio/, /Strength/, /Mobility/, /Yoga/, /Core/]);
   await page.getByRole("button", { name: "Start Mobility + core" }).first().tap();
   await expect(page.getByText(/Mobility — 1 round/)).toBeVisible();
   await expect(page.getByText(/Core — 2 rounds/)).toBeVisible();
@@ -49,7 +50,21 @@ test("the combined mobility and core session opens", async ({ page }) => {
 
 test("sprints: both paces and times, then the rower screen", async ({ page }) => {
   await open(page);
-  await page.getByTestId("quick-sprints").tap();
+  const wheel = page.getByTestId("wheel");
+  await wheel.getByRole("button", { name: "Cardio" }).tap();
+  await page.waitForTimeout(250);   // the circles fade in
+  await shot(page, "8-wheel-cardio");
+  await wheel.getByRole("button", { name: "Row", exact: true }).tap();
+  await page.waitForTimeout(250);
+  await shot(page, "9-wheel-row");
+  // Every circle is on screen and big enough for a thumb.
+  for (const b of await wheel.getByRole("button").all()) {
+    const r = (await b.boundingBox())!;
+    expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(80);
+    expect(r.x).toBeGreaterThanOrEqual(0);
+    expect(r.x + r.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  }
+  await wheel.getByRole("button", { name: "Sprint" }).tap();
   await expect(page.getByTestId("sprints-ready")).toBeVisible();
   await noSideScroll(page);
   await shot(page, "4-sprints");
@@ -65,8 +80,8 @@ test("sprints: both paces and times, then the rower screen", async ({ page }) =>
 
 test("steady goes straight to the timer", async ({ page }) => {
   await open(page);
-  await page.getByTestId("quick-steady").tap();
-  await page.getByRole("button", { name: "Treadmill" }).tap();
+  await page.getByTestId("wheel").getByRole("button", { name: "Cardio" }).tap();
+  await page.getByTestId("wheel").getByRole("button", { name: /Treadmill/ }).tap();
   await shot(page, "6-steady");
   await page.getByTestId("steady-start").tap();
   await expect(page.getByTestId("glance-time")).toBeVisible();

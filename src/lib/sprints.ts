@@ -89,9 +89,9 @@ export function sprintPrescription(p: SprintPlan): RcPrescription {
 // ---------------------------------------------------------------------------
 
 export const STEADY_NAME: Record<SteadyMachine, string> = {
-  row: "Easy row", bike: "Easy ride", treadmill: "Incline walk" };
+  row: "Easy row", bike: "Easy ride", treadmill: "Incline walk", run: "Easy run" };
 const DEVICE: Record<SteadyMachine, string> = {
-  row: "water", bike: "indoor trainer", treadmill: "treadmill" };
+  row: "water", bike: "indoor trainer", treadmill: "treadmill", run: "treadmill" };
 
 export function steadyPlan(machine: SteadyMachine, minutes: number, today: string, rate = 20): Plan {
   return {
@@ -101,7 +101,7 @@ export function steadyPlan(machine: SteadyMachine, minutes: number, today: strin
       type: "steady", display_name: STEADY_NAME[machine], duration_min: minutes,
       intensity: machine === "row" ? `Hold ${rate}. Full sentences the whole way.`
         : "Full sentences the whole way.",
-      cardio: { modality: machine, device: DEVICE[machine] },
+      cardio: { modality: machine === "run" ? "treadmill" : machine, device: DEVICE[machine] },
     },
   };
 }

@@ -5,7 +5,8 @@ import type { Plan } from "../lib/types";
 import type { SteadyMachine } from "../lib/week-program";
 
 const MACHINES: { key: SteadyMachine; label: string }[] = [
-  { key: "row", label: "Row" }, { key: "bike", label: "Bike" }, { key: "treadmill", label: "Treadmill" }];
+  { key: "row", label: "Row" }, { key: "bike", label: "Bike" }, { key: "treadmill", label: "Walk" },
+  { key: "run", label: "Run" }];
 
 /** STEADY: machine, minutes, Start. One easy pace the whole way. */
 export default function SteadyScreen({ minutes = 40, machine = null, today, onStart }: {

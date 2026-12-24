@@ -1382,6 +1382,1207 @@
        },
        "day_type": "msp_work"
       }
+     },
+     {
+      "session_type": "recovery_flow",
+      "display_name": "Recovery Flow",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 2.0,
+      "target_hr_zone": null,
+      "est_duration_min": 41,
+      "blocks": {
+       "type": "recovery_flow",
+       "display_name": "Recovery Flow",
+       "location": "office gym",
+       "rounds": 2,
+       "hold_sec": 40,
+       "leadin_sec": 7,
+       "cue_mid_sec": 12,
+       "start_posture": "standing",
+       "pre": [
+        {
+         "name": "Seated meditation",
+         "side": null,
+         "duration_sec": 60,
+         "transition_sec": 5,
+         "cue": "Sit tall and comfortable, eyes soft, slow breaths.",
+         "posture": "seated",
+         "cue_mid": null
+        },
+        {
+         "name": "Stretch Trainer",
+         "side": null,
+         "duration_sec": 480,
+         "transition_sec": 5,
+         "cue": "Follow the 8 placard stretches",
+         "posture": "standing"
+        }
+       ],
+       "flow": [
+        {
+         "step": "1",
+         "name": "Child's pose",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 40,
+         "transition_sec": 5,
+         "mirror_group": null,
+         "cue": "Knees wide, hips back toward your heels, arms long.",
+         "easier": null,
+         "posture": "kneeling",
+         "sanskrit": "Balasana",
+         "sanskrit_spoken": "bah-LAH-sah-nah",
+         "cue_mid": "Let your forehead rest, widen your knees"
+        },
+        {
+         "step": "2",
+         "name": "Cobra",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": null,
+         "cue": "Hips stay down; press through the palms and lift the chest gently.",
+         "easier": null,
+         "posture": "prone",
+         "sanskrit": "Bhujangasana",
+         "sanskrit_spoken": "boo-jang-GAH-sah-nah",
+         "cue_mid": "Draw your shoulders down and back"
+        },
+        {
+         "step": "3",
+         "name": "Downward dog",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": null,
+         "cue": "Hips high, heels reaching down, long spine.",
+         "easier": "Dolphin \u2014 forearms down",
+         "posture": "quadruped",
+         "spoken": "Downward facing dog",
+         "sanskrit": "Adho Mukha Svanasana",
+         "sanskrit_spoken": "AH-doh MOO-kah shvah-NAH-sah-nah",
+         "cue_mid": "Press the floor away, let your heels sink"
+        },
+        {
+         "step": "4",
+         "name": "Standing forward bend",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": null,
+         "cue": "Soft knees, let your head hang heavy.",
+         "easier": null,
+         "posture": "standing",
+         "sanskrit": "Uttanasana",
+         "sanskrit_spoken": "oo-tah-NAH-sah-nah",
+         "cue_mid": "Soften your knees, let your head hang"
+        },
+        {
+         "step": "5",
+         "name": "High lunge",
+         "side": "R",
+         "side_label": "Right leg forward",
+         "duration_sec": 40,
+         "transition_sec": 5,
+         "mirror_group": "lunge-unit",
+         "cue": "Front knee over ankle, back heel lifted, arms up.",
+         "easier": "Knee down",
+         "posture": "standing",
+         "sanskrit": "Utthita Ashwa Sanchalanasana",
+         "sanskrit_spoken": "oo-TEE-tah ASH-wah sahn-chah-lah-NAH-sah-nah",
+         "cue_mid": "Front knee over the ankle, back leg long"
+        },
+        {
+         "step": "6",
+         "name": "Crescent lunge",
+         "side": "R",
+         "side_label": "Right leg forward",
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": "lunge-unit",
+         "cue": "Square the hips, sink a little deeper, reach up.",
+         "easier": "Knee down",
+         "posture": "standing",
+         "sanskrit": "Ashta Chandrasana",
+         "sanskrit_spoken": "AHSH-tah chahn-DRAH-sah-nah",
+         "cue_mid": "Lift through your ribs, reach up"
+        },
+        {
+         "step": "7",
+         "name": "Crescent lunge",
+         "side": "L",
+         "side_label": "Left leg forward",
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": "lunge-unit",
+         "cue": "Square the hips, sink a little deeper, reach up.",
+         "easier": "Knee down",
+         "posture": "standing",
+         "sanskrit": "Ashta Chandrasana",
+         "sanskrit_spoken": "AHSH-tah chahn-DRAH-sah-nah",
+         "cue_mid": "Lift through your ribs, reach up"
+        },
+        {
+         "step": "8",
+         "name": "High lunge",
+         "side": "L",
+         "side_label": "Left leg forward",
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": "lunge-unit",
+         "cue": "Front knee over ankle, back heel lifted, arms up.",
+         "easier": "Knee down",
+         "posture": "standing",
+         "sanskrit": "Utthita Ashwa Sanchalanasana",
+         "sanskrit_spoken": "oo-TEE-tah ASH-wah sahn-chah-lah-NAH-sah-nah",
+         "cue_mid": "Front knee over the ankle, back leg long"
+        },
+        {
+         "step": "9",
+         "name": "Extended puppy",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 40,
+         "transition_sec": 5,
+         "mirror_group": null,
+         "cue": "From hands and knees, walk the hands forward, chest toward the mat.",
+         "easier": null,
+         "posture": "kneeling",
+         "sanskrit": "Uttana Shishosana",
+         "sanskrit_spoken": "oo-TAH-nah shih-SHOH-sah-nah",
+         "cue_mid": "Melt your chest toward the floor"
+        },
+        {
+         "step": "10",
+         "name": "Bridge",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 40,
+         "transition_sec": 4,
+         "mirror_group": null,
+         "cue": "Feet hip-width, press through the heels, lift the hips.",
+         "easier": null,
+         "posture": "supine",
+         "sanskrit": "Setu Bandha Sarvangasana",
+         "sanskrit_spoken": "SEH-too BAHN-dah sar-vahn-GAH-sah-nah",
+         "cue_mid": "Press through your heels, open your chest"
+        },
+        {
+         "step": "11",
+         "name": "Supine twist",
+         "side": "R",
+         "side_label": "Right side",
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": "twist-supine",
+         "cue": "Knees drop to one side, both shoulders stay down.",
+         "easier": null,
+         "posture": "supine",
+         "sanskrit": "Supta Matsyendrasana",
+         "sanskrit_spoken": "SOOP-tah mahts-yen-DRAH-sah-nah",
+         "cue_mid": "Let the top shoulder drop toward the mat"
+        },
+        {
+         "step": "12",
+         "name": "Supine twist",
+         "side": "L",
+         "side_label": "Left side",
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": "twist-supine",
+         "cue": "Knees drop to one side, both shoulders stay down.",
+         "easier": null,
+         "posture": "supine",
+         "sanskrit": "Supta Matsyendrasana",
+         "sanskrit_spoken": "SOOP-tah mahts-yen-DRAH-sah-nah",
+         "cue_mid": "Let the top shoulder drop toward the mat"
+        },
+        {
+         "step": "13",
+         "name": "Wind release",
+         "side": "R",
+         "side_label": "Right knee",
+         "duration_sec": 40,
+         "transition_sec": 4,
+         "mirror_group": "wind",
+         "cue": "Hug one knee to the chest, the other leg long.",
+         "easier": null,
+         "posture": "supine",
+         "sanskrit": "Pawanmuktasana",
+         "sanskrit_spoken": "pah-wahn-mook-TAH-sah-nah",
+         "cue_mid": "Draw the knee closer, relax your neck"
+        },
+        {
+         "step": "14",
+         "name": "Wind release",
+         "side": "L",
+         "side_label": "Left knee",
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": "wind",
+         "cue": "Hug one knee to the chest, the other leg long.",
+         "easier": null,
+         "posture": "supine",
+         "sanskrit": "Pawanmuktasana",
+         "sanskrit_spoken": "pah-wahn-mook-TAH-sah-nah",
+         "cue_mid": "Draw the knee closer, relax your neck"
+        },
+        {
+         "step": "15",
+         "name": "Seated side bend",
+         "side": "L",
+         "side_label": "Lean left",
+         "duration_sec": 40,
+         "transition_sec": 5,
+         "mirror_group": "side-bend",
+         "cue": "Sit tall, reach the opposite arm overhead and lean.",
+         "easier": null,
+         "posture": "seated",
+         "sanskrit": "Parsva Sukhasana",
+         "sanskrit_spoken": "PARSH-vah soo-KAH-sah-nah",
+         "cue_mid": "Lengthen first, then lean"
+        },
+        {
+         "step": "16",
+         "name": "Seated twist",
+         "side": "L",
+         "side_label": "Twist left",
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": "twist-seated",
+         "cue": "Lengthen up first, then turn from the ribs.",
+         "easier": null,
+         "posture": "seated",
+         "sanskrit": "Parivrtta Sukhasana",
+         "sanskrit_spoken": "pah-ree-VRIT-tah soo-KAH-sah-nah",
+         "cue_mid": "For a deeper stretch, look over your shoulder"
+        },
+        {
+         "step": "17",
+         "name": "Seated twist",
+         "side": "R",
+         "side_label": "Twist right",
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": "twist-seated",
+         "cue": "Lengthen up first, then turn from the ribs.",
+         "easier": null,
+         "posture": "seated",
+         "sanskrit": "Parivrtta Sukhasana",
+         "sanskrit_spoken": "pah-ree-VRIT-tah soo-KAH-sah-nah",
+         "cue_mid": "For a deeper stretch, look over your shoulder"
+        },
+        {
+         "step": "18",
+         "name": "Seated side bend",
+         "side": "R",
+         "side_label": "Lean right",
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": "side-bend",
+         "cue": "Sit tall, reach the opposite arm overhead and lean.",
+         "easier": null,
+         "posture": "seated",
+         "sanskrit": "Parsva Sukhasana",
+         "sanskrit_spoken": "PARSH-vah soo-KAH-sah-nah",
+         "cue_mid": "Lengthen first, then lean"
+        },
+        {
+         "step": "19",
+         "name": "Seated mountain",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": null,
+         "cue": "Sit tall, arms overhead, slow breaths.",
+         "easier": null,
+         "posture": "seated",
+         "sanskrit": "Parvatasana",
+         "sanskrit_spoken": "par-vah-TAH-sah-nah",
+         "cue_mid": "Relax your shoulders, sit tall"
+        },
+        {
+         "step": "20",
+         "name": "Easy pose",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 40,
+         "transition_sec": 3,
+         "mirror_group": null,
+         "cue": "Cross-legged, hands on knees, breathe slowly.",
+         "easier": null,
+         "posture": "seated",
+         "rounds": [
+          1
+         ],
+         "sanskrit": "Sukhasana",
+         "sanskrit_spoken": "soo-KAH-sah-nah",
+         "cue_mid": "Settle in, soften your jaw"
+        }
+       ],
+       "close": {
+        "name": "Savasana",
+        "side": null,
+        "duration_sec": 180,
+        "transition_sec": 5,
+        "cue": "Lie on your back, arms by your sides, let everything go.",
+        "posture": "supine",
+        "sanskrit": "Shavasana",
+        "sanskrit_spoken": "shah-VAH-sah-nah",
+        "cue_mid": null
+       },
+       "equipment": [
+        "mat",
+        "Stretch Trainer"
+       ],
+       "total_sec": 2432,
+       "notes": "1 min seated meditation, 8 min Stretch Trainer, round 1 of 20 poses, round 2 of 19, every hold 40 s, 3 min savasana; 3\u20135 s to move between poses",
+       "location_key": "office",
+       "load_config": {
+        "dumbbell": {
+         "mode": "numeric",
+         "step": 5,
+         "min": 5,
+         "max": 50
+        },
+        "machine": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 300
+        },
+        "cable": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 200
+        },
+        "smith": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 240,
+         "bar": 0,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "barbell": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 45,
+         "max": 285,
+         "bar": 45,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     },
+     {
+      "session_type": "core",
+      "display_name": "Core (easy)",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 4.0,
+      "target_hr_zone": null,
+      "est_duration_min": 13,
+      "blocks": {
+       "type": "circuit",
+       "display_name": "Core (easy)",
+       "location": "office gym",
+       "rounds": 2,
+       "rest_between_rounds_sec": 45,
+       "equipment": [
+        "mat"
+       ],
+       "exercises": [
+        {
+         "name": "Dead bug",
+         "format": "reps",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 8
+        },
+        {
+         "name": "Bird dog",
+         "format": "reps",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 8
+        },
+        {
+         "name": "Side plank",
+         "format": "duration",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "duration_sec": 20
+        },
+        {
+         "name": "Glute bridge",
+         "format": "reps",
+         "rest_after_sec": 30,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "target_reps": 12
+        },
+        {
+         "name": "McGill curl-up",
+         "format": "reps",
+         "rest_after_sec": 45,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "target_reps": 5
+        }
+       ],
+       "setup_notes": [
+        "Light by design \u2014 after the day's lift, never before squats or hinges.",
+        "Slow and controlled; stop well short of fatigue."
+       ],
+       "extra": true,
+       "location_key": "office",
+       "load_config": {
+        "dumbbell": {
+         "mode": "numeric",
+         "step": 5,
+         "min": 5,
+         "max": 50
+        },
+        "machine": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 300
+        },
+        "cable": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 200
+        },
+        "smith": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 240,
+         "bar": 0,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "barbell": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 45,
+         "max": 285,
+         "bar": 45,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     },
+     {
+      "session_type": "mobility",
+      "display_name": "Mobility",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 2.0,
+      "target_hr_zone": null,
+      "est_duration_min": 7,
+      "blocks": {
+       "type": "circuit",
+       "display_name": "Mobility",
+       "location": "office gym",
+       "rounds": 1,
+       "rest_between_rounds_sec": 45,
+       "equipment": [
+        "mat"
+       ],
+       "exercises": [
+        {
+         "name": "Cat-cow",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "target_reps": 10
+        },
+        {
+         "name": "90/90 hip switch",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 6
+        },
+        {
+         "name": "Half-kneeling hip flexor stretch",
+         "format": "duration",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "duration_sec": 40
+        },
+        {
+         "name": "Thread the needle",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 6
+        },
+        {
+         "name": "Ankle rocks",
+         "format": "reps",
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "notes": "each side",
+         "target_reps": 10
+        },
+        {
+         "name": "Child's pose",
+         "format": "duration",
+         "rest_after_sec": 0,
+         "equipment_class": "bodyweight",
+         "notes": "",
+         "duration_sec": 45
+        }
+       ],
+       "setup_notes": [
+        "Easy range, no forcing. Breathe through each hold."
+       ],
+       "extra": true,
+       "location_key": "office",
+       "load_config": {
+        "dumbbell": {
+         "mode": "numeric",
+         "step": 5,
+         "min": 5,
+         "max": 50
+        },
+        "machine": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 300
+        },
+        "cable": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 200
+        },
+        "smith": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 240,
+         "bar": 0,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "barbell": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 45,
+         "max": 285,
+         "bar": 45,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     },
+     {
+      "session_type": "yoga_strength",
+      "display_name": "Yoga \u2014 Strength & Balance",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 4.5,
+      "target_hr_zone": null,
+      "est_duration_min": 21,
+      "blocks": {
+       "type": "recovery_flow",
+       "session_type": "yoga_strength",
+       "display_name": "Yoga \u2014 Strength & Balance",
+       "location": "office gym",
+       "rounds": 2,
+       "hold_sec": 30,
+       "leadin_sec": 7,
+       "cue_mid_sec": 12,
+       "start_posture": "standing",
+       "pre": [
+        {
+         "name": "Standing centering",
+         "side": null,
+         "duration_sec": 30,
+         "transition_sec": 5,
+         "posture": "standing",
+         "cue_mid": null,
+         "cue": "Stand tall, feet hip-width, three slow breaths."
+        }
+       ],
+       "flow": [
+        {
+         "step": "1",
+         "name": "Standing forward bend",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 30,
+         "transition_sec": 5,
+         "mirror_group": null,
+         "cue": "Soft knees, fold from the hips, let your head hang.",
+         "easier": null,
+         "posture": "standing",
+         "sanskrit": "Uttanasana",
+         "sanskrit_spoken": "oo-tah-NAH-sah-nah",
+         "cue_mid": "Soften your knees, let your head hang"
+        },
+        {
+         "step": "2",
+         "name": "Plank",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 30,
+         "transition_sec": 4,
+         "mirror_group": null,
+         "cue": "One line from heels to head, hands under the shoulders.",
+         "easier": "Knees down",
+         "posture": "prone",
+         "sanskrit": "Phalakasana",
+         "sanskrit_spoken": "fah-lah-KAH-sah-nah",
+         "cue_mid": "One line from heels to head, ribs down"
+        },
+        {
+         "step": "3",
+         "name": "Cobra",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 30,
+         "transition_sec": 3,
+         "mirror_group": null,
+         "cue": "Hips stay down; press the palms and lift the chest gently.",
+         "easier": null,
+         "posture": "prone",
+         "sanskrit": "Bhujangasana",
+         "sanskrit_spoken": "boo-jang-GAH-sah-nah",
+         "cue_mid": "Draw your shoulders down and back"
+        },
+        {
+         "step": "4",
+         "name": "Downward dog",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 30,
+         "transition_sec": 3,
+         "mirror_group": null,
+         "cue": "Hips high, heels reaching down, long spine.",
+         "easier": "Dolphin \u2014 forearms down",
+         "posture": "quadruped",
+         "spoken": "Downward facing dog",
+         "sanskrit": "Adho Mukha Svanasana",
+         "sanskrit_spoken": "AH-doh MOO-kah shvah-NAH-sah-nah",
+         "cue_mid": "Press the floor away, let your heels sink"
+        },
+        {
+         "step": "5",
+         "name": "Chair",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 30,
+         "transition_sec": 5,
+         "mirror_group": null,
+         "cue": "Feet together, sit back, weight in the heels, arms up.",
+         "easier": "Feet hip-width, sit back less",
+         "posture": "standing",
+         "sanskrit": "Utkatasana",
+         "sanskrit_spoken": "oot-kah-TAH-sah-nah",
+         "cue_mid": "Weight in your heels, chest up, sit back"
+        },
+        {
+         "step": "6",
+         "name": "High lunge",
+         "side": "R",
+         "side_label": "Right leg forward",
+         "duration_sec": 30,
+         "transition_sec": 5,
+         "mirror_group": "standing-unit",
+         "cue": "Front knee over ankle, back heel lifted, arms up.",
+         "easier": "Knee down",
+         "posture": "standing",
+         "sanskrit": "Utthita Ashwa Sanchalanasana",
+         "sanskrit_spoken": "oo-TEE-tah ASH-wah sahn-chah-lah-NAH-sah-nah",
+         "cue_mid": "Front knee over the ankle, back leg long"
+        },
+        {
+         "step": "7",
+         "name": "Warrior II",
+         "side": "R",
+         "side_label": "Right leg forward",
+         "duration_sec": 30,
+         "transition_sec": 4,
+         "mirror_group": "standing-unit",
+         "cue": "Open the hips, arms long and level, gaze over the front hand.",
+         "easier": "Shorten the stance",
+         "posture": "standing",
+         "sanskrit": "Virabhadrasana II",
+         "sanskrit_spoken": "veer-ah-bah-DRAH-sah-nah two",
+         "cue_mid": "Front knee over the ankle, arms long and level"
+        },
+        {
+         "step": "8",
+         "name": "Warrior III",
+         "side": "R",
+         "side_label": "Standing on the right leg",
+         "duration_sec": 30,
+         "transition_sec": 4,
+         "mirror_group": "standing-unit",
+         "cue": "Hinge forward, back leg straight behind, hips level.",
+         "easier": "Fingertips to a wall or the floor",
+         "posture": "standing",
+         "sanskrit": "Virabhadrasana III",
+         "sanskrit_spoken": "veer-ah-bah-DRAH-sah-nah three",
+         "cue_mid": "Reach the back heel away, hips level"
+        },
+        {
+         "step": "9",
+         "name": "Low lunge twist",
+         "side": "R",
+         "side_label": "Right leg forward",
+         "duration_sec": 30,
+         "transition_sec": 4,
+         "mirror_group": "standing-unit",
+         "cue": "Back knee down, lengthen up, then turn toward the front leg.",
+         "easier": "Hand to the floor, turn less",
+         "posture": "kneeling",
+         "sanskrit": "Parivrtta Anjaneyasana",
+         "sanskrit_spoken": "pah-ree-VRIT-tah ahn-jah-nay-AH-sah-nah",
+         "cue_mid": "Lengthen first, then turn from the ribs"
+        },
+        {
+         "step": "10",
+         "name": "Low lunge twist",
+         "side": "L",
+         "side_label": "Left leg forward",
+         "duration_sec": 30,
+         "transition_sec": 5,
+         "mirror_group": "standing-unit",
+         "cue": "Back knee down, lengthen up, then turn toward the front leg.",
+         "easier": "Hand to the floor, turn less",
+         "posture": "kneeling",
+         "sanskrit": "Parivrtta Anjaneyasana",
+         "sanskrit_spoken": "pah-ree-VRIT-tah ahn-jah-nay-AH-sah-nah",
+         "cue_mid": "Lengthen first, then turn from the ribs"
+        },
+        {
+         "step": "11",
+         "name": "Warrior III",
+         "side": "L",
+         "side_label": "Standing on the left leg",
+         "duration_sec": 30,
+         "transition_sec": 4,
+         "mirror_group": "standing-unit",
+         "cue": "Hinge forward, back leg straight behind, hips level.",
+         "easier": "Fingertips to a wall or the floor",
+         "posture": "standing",
+         "sanskrit": "Virabhadrasana III",
+         "sanskrit_spoken": "veer-ah-bah-DRAH-sah-nah three",
+         "cue_mid": "Reach the back heel away, hips level"
+        },
+        {
+         "step": "12",
+         "name": "Warrior II",
+         "side": "L",
+         "side_label": "Left leg forward",
+         "duration_sec": 30,
+         "transition_sec": 4,
+         "mirror_group": "standing-unit",
+         "cue": "Open the hips, arms long and level, gaze over the front hand.",
+         "easier": "Shorten the stance",
+         "posture": "standing",
+         "sanskrit": "Virabhadrasana II",
+         "sanskrit_spoken": "veer-ah-bah-DRAH-sah-nah two",
+         "cue_mid": "Front knee over the ankle, arms long and level"
+        },
+        {
+         "step": "13",
+         "name": "High lunge",
+         "side": "L",
+         "side_label": "Left leg forward",
+         "duration_sec": 30,
+         "transition_sec": 4,
+         "mirror_group": "standing-unit",
+         "cue": "Front knee over ankle, back heel lifted, arms up.",
+         "easier": "Knee down",
+         "posture": "standing",
+         "sanskrit": "Utthita Ashwa Sanchalanasana",
+         "sanskrit_spoken": "oo-TEE-tah ASH-wah sahn-chah-lah-NAH-sah-nah",
+         "cue_mid": "Front knee over the ankle, back leg long"
+        },
+        {
+         "step": "14",
+         "name": "Bridge",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 30,
+         "transition_sec": 5,
+         "mirror_group": null,
+         "cue": "Feet hip-width, press through the heels, lift the hips.",
+         "easier": null,
+         "posture": "supine",
+         "sanskrit": "Setu Bandha Sarvangasana",
+         "sanskrit_spoken": "SEH-too BAHN-dah sar-vahn-GAH-sah-nah",
+         "cue_mid": "Press through your heels, open your chest"
+        },
+        {
+         "step": "15",
+         "name": "Child's pose",
+         "side": null,
+         "side_label": null,
+         "duration_sec": 30,
+         "transition_sec": 4,
+         "mirror_group": null,
+         "cue": "Knees wide, hips back toward your heels, arms long.",
+         "easier": null,
+         "posture": "kneeling",
+         "sanskrit": "Balasana",
+         "sanskrit_spoken": "bah-LAH-sah-nah",
+         "cue_mid": "Let your forehead rest, widen your knees"
+        }
+       ],
+       "close": {
+        "name": "Savasana",
+        "side": null,
+        "duration_sec": 180,
+        "transition_sec": 5,
+        "posture": "supine",
+        "cue_mid": null,
+        "cue": "Lie on your back, arms by your sides, let everything go.",
+        "sanskrit": "Shavasana",
+        "sanskrit_spoken": "shah-VAH-sah-nah"
+       },
+       "equipment": [
+        "mat"
+       ],
+       "extra": true,
+       "total_sec": 1246,
+       "notes": "2 rounds of 15 poses, every hold 30 s, 3 min savasana; 3\u20135 s to move between poses. Standing strength and balance \u2014 harder than the Recovery Flow, still mat-only.",
+       "location_key": "office",
+       "load_config": {
+        "dumbbell": {
+         "mode": "numeric",
+         "step": 5,
+         "min": 5,
+         "max": 50
+        },
+        "machine": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 300
+        },
+        "cable": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 200
+        },
+        "smith": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 240,
+         "bar": 0,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "barbell": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 45,
+         "max": 285,
+         "bar": 45,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
+     },
+     {
+      "session_type": "strength_bw",
+      "display_name": "Bodyweight",
+      "week_num": 4,
+      "phase": 2,
+      "target_rpe": 7.0,
+      "target_hr_zone": 3,
+      "est_duration_min": 60,
+      "blocks": {
+       "type": "circuit",
+       "display_name": "Bodyweight",
+       "location": "office gym",
+       "location_key": "office",
+       "rounds": 4,
+       "rest_between_rounds_sec": 60,
+       "segments": [
+        {
+         "title": "Fresh \u2014 unilateral",
+         "rounds": 3,
+         "rest_between_rounds_sec": 60
+        },
+        {
+         "title": "Density circuit",
+         "rounds": 4,
+         "rest_between_rounds_sec": 60
+        },
+        {
+         "title": "Trunk",
+         "rounds": 2,
+         "rest_between_rounds_sec": 30
+        }
+       ],
+       "exercises": [
+        {
+         "name": "Reverse lunge",
+         "format": "reps",
+         "segment": 0,
+         "rest_after_sec": 15,
+         "equipment_class": "bodyweight",
+         "target_reps": 8,
+         "notes": "3\u00d78 each side"
+        },
+        {
+         "name": "Single-leg glute bridge",
+         "format": "reps",
+         "segment": 0,
+         "rest_after_sec": 15,
+         "equipment_class": "bodyweight",
+         "target_reps": 10,
+         "notes": "3\u00d710 each side"
+        },
+        {
+         "name": "Hand-supported single-leg RDL",
+         "format": "reps",
+         "segment": 0,
+         "rest_after_sec": 15,
+         "equipment_class": "bodyweight",
+         "target_reps": 8,
+         "notes": "3\u00d78 each side; Hand on a wall or bench back for balance"
+        },
+        {
+         "name": "Tempo squat (3-1-1)",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 15,
+         "equipment_class": "bodyweight",
+         "target_reps": 15,
+         "notes": "4\u00d715; 3 s down, 1 s pause, 1 s up"
+        },
+        {
+         "name": "Push-up",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 15,
+         "equipment_class": "bodyweight",
+         "target_reps": 12,
+         "notes": "4\u00d712; 10-15; incline (hands on a bench or wall) is fine"
+        },
+        {
+         "name": "Prone Y-T-W",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 15,
+         "equipment_class": "bodyweight",
+         "target_reps": 8,
+         "notes": "4\u00d78; 8 each of Y, T and W, face down"
+        },
+        {
+         "name": "Good morning",
+         "format": "reps",
+         "segment": 1,
+         "rest_after_sec": 15,
+         "equipment_class": "bodyweight",
+         "target_reps": 15,
+         "notes": "4\u00d715; Hands behind the head, soft knees, hinge"
+        },
+        {
+         "name": "Upright bike \u2014 Z3",
+         "format": "duration",
+         "segment": 1,
+         "rest_after_sec": 15,
+         "equipment_class": "cardio",
+         "duration_sec": 180,
+         "notes": "4\u00d73 min; Z3 \u2014 heart rate from the watch"
+        },
+        {
+         "name": "Dead bug",
+         "format": "reps",
+         "segment": 2,
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "target_reps": 10,
+         "notes": "2\u00d710 each side"
+        },
+        {
+         "name": "Side plank",
+         "format": "duration",
+         "segment": 2,
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "duration_sec": 60,
+         "notes": "2\u00d71 min; 30 s each side"
+        },
+        {
+         "name": "Bird dog",
+         "format": "reps",
+         "segment": 2,
+         "rest_after_sec": 10,
+         "equipment_class": "bodyweight",
+         "target_reps": 10,
+         "notes": "2\u00d710 each side"
+        }
+       ],
+       "warmup": "8 min: 5 min easy on the upright bike, then hip / T-spine mobility",
+       "cooldown": "5 min easy + stretch",
+       "equipment": [
+        "mat",
+        "upright bike"
+       ],
+       "setup_notes": [
+        "Bodyweight \u2014 skill first, the hard rounds last. No load, ever.",
+        "Block 2: 4 rounds, no rest between moves.",
+        "Progression, in order: +1 block-2 round (4 \u2192 5) \u2192 shorter rests \u2192 machine target up \u2192 harder variation (incline \u2192 floor \u2192 decline push-up; reverse lunge \u2192 rear-foot-elevated split squat)."
+       ],
+       "load_config": {
+        "dumbbell": {
+         "mode": "numeric",
+         "step": 5,
+         "min": 5,
+         "max": 50
+        },
+        "machine": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 300
+        },
+        "cable": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 200
+        },
+        "smith": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 0,
+         "max": 240,
+         "bar": 0,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "barbell": {
+         "mode": "numeric",
+         "step": 10,
+         "min": 45,
+         "max": 285,
+         "bar": 45,
+         "plates": [
+          45,
+          35,
+          25,
+          10,
+          5
+         ]
+        },
+        "bodyweight": {
+         "mode": "none"
+        },
+        "cardio": {
+         "mode": "none"
+        }
+       },
+       "day_type": "msp_work"
+      }
      }
     ]
    },

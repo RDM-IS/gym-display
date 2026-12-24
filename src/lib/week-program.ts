@@ -16,7 +16,8 @@ export interface SprintPlan {
   easy_rate: number;
 }
 
-export type SteadyMachine = "row" | "bike" | "treadmill";
+/** "treadmill" is the incline walk; "run" is a run, on the same machine. */
+export type SteadyMachine = "row" | "bike" | "treadmill" | "run";
 
 export interface PlanItem {
   kind: string;

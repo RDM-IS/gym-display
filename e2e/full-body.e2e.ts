@@ -47,6 +47,7 @@ test("Full Body A, start to finish", async ({ page }) => {
   await page.clock.install({ time: new Date("2031-01-06T06:00:00") });
   await mockApi(page, posts);
   await page.goto("/library");
+  await page.getByTestId("library-list").tap();
   await expect(page.getByTestId("quick-strength_fb_a")).toContainText("next");
   await expect(page.getByTestId("quick-strength_full")).toContainText("Circuit A");
   await shot(page, "1-sessions");
@@ -97,6 +98,6 @@ test("Full Body A, start to finish", async ({ page }) => {
   await expect(page.getByText(/17 sets not logged/)).toBeVisible();
   await shot(page, "7-end");
   await page.getByRole("button", { name: "End workout" }).tap();
-  await expect(page.getByTestId("quick-start")).toBeVisible();
+  await expect(page.getByTestId("wheel")).toBeVisible();
   expect(posts.map((p) => p.log_type)).toEqual(["strength_set", "session_summary"]);
 });
