@@ -633,3 +633,5 @@
 .glance-coach { font-weight: 700; }
 .setup-target { font-weight: 800; color: var(--accent-text); }
 .setup-order { font-size: 20px; }
+/* A short window has room for the numbers and the clock, not the pep talk. */
+@media (max-height: 700px) { .glance-coach { display: none; } }

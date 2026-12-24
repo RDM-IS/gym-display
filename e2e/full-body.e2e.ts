@@ -67,9 +67,9 @@ test("Full Body A, start to finish", async ({ page }) => {
   const save = (await page.locator(".log-save").boundingBox())!;
   const bar = (await page.getByTestId("workout-actions").boundingBox())!;
   expect(save.y + save.height).toBeLessThanOrEqual(bar.y + 1);
-  // The effort numbers are readable, and so is the one he picks (prep.css used
+  // The effort numbers (how many more) are readable, and so is the one he picks (prep.css used
   // to restyle every chip in the app).
-  const rpe = page.locator(".rpe-chip", { hasText: /^8$/ });
+  const rpe = page.locator(".rpe-chip", { hasText: /^2$/ });
   await rpe.tap();
   const look = await rpe.evaluate((e) => {
     const c = getComputedStyle(e);
