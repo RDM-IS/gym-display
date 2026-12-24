@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { fetchLibrary, fetchRecommend, fetchStrengthNext, postMakeup, type FetchStatusResult,
          type Recommendation } from "../lib/api";
 import { ADHOC_PLAN_ID } from "../lib/adhoc";
-import { STRENGTH_TYPES, strengthLabel } from "../lib/format";
+import { FULL_BODY_TYPES, STRENGTH_TYPES, strengthLabel } from "../lib/format";
 import { counterView, countsTypes } from "../lib/strengthCounter";
 import type { LibraryLocation, LibraryResponse, LibrarySession, Plan } from "../lib/types";
 
@@ -282,6 +282,10 @@ function QuickStart({ rec, location, today, nextStrength, strengthErr, onLaunch,
   // ride on nextStrength. Same Setup / Workout / Done screens as Full Body; every
   // exercise is a no-load class, so there are no load fields.
   const bodyweight = find("strength_bw");
+  // FULLBODY-ABC: all three are always there, the next one marked. A library
+  // built before them lists none, and the single "next" button stands in.
+  const fullBody = FULL_BODY_TYPES.map(find).filter((s): s is LibrarySession => s !== null);
+  const circuitA = fullBody.length > 0 ? find("strength_full") : null;
   const hasAnyStrength = location.sessions.some((s) => STRENGTH_TYPES.has(s.session_type));
   const yoga = find("yoga_strength");
   const recovery = find("recovery_flow");
@@ -319,8 +323,27 @@ function QuickStart({ rec, location, today, nextStrength, strengthErr, onLaunch,
           </>
         )}
       </div>
-      <div className="quick-row" role="group" aria-label="Strength, yoga and recovery">
-        {strength ? (
+      <div className="quick-row" role="group" aria-label="Strength">
+        {fullBody.map((s) => {
+          const next = s.session_type === nextStrength;
+          return (
+            <button key={s.session_type} type="button" className={next ? cls("strength") : "btn quick-btn"}
+                    data-testid={`quick-${s.session_type}`} onClick={() => launch(s)}>
+              <span className="quick-name">{strengthLabel(s.session_type)}</span>{next && tag("strength")}
+              <CountsTag type={s.session_type} counts={counts} />
+              <span className="quick-sub">{next ? "next · " : ""}{s.est_duration_min} min</span>
+            </button>
+          );
+        })}
+        {circuitA && (
+          <button type="button" className="btn quick-btn" data-testid="quick-strength_full"
+                  onClick={() => launch(circuitA)}>
+            <span className="quick-name">{strengthLabel("strength_full")}</span>
+            <CountsTag type="strength_full" counts={counts} />
+            <span className="quick-sub">{circuitA.est_duration_min} min · heart rate up</span>
+          </button>
+        )}
+        {fullBody.length > 0 ? null : strength ? (
           <button type="button" className={cls("strength")} data-testid="quick-strength" onClick={() => launch(strength)}>
             <span className="quick-name">{strengthLabel(strength.session_type)}</span>{tag("strength")}
             <CountsTag type={strength.session_type} counts={counts} />
@@ -337,10 +360,12 @@ function QuickStart({ rec, location, today, nextStrength, strengthErr, onLaunch,
             <span className="quick-name">Bodyweight</span>{tag("bodyweight")}
             <CountsTag type={bodyweight.session_type} counts={counts} />
             <span className="quick-sub">
-              {bodyweight.est_duration_min ? `${bodyweight.est_duration_min} min` : "full body"} · no equipment needed
+              {bodyweight.est_duration_min ? `${bodyweight.est_duration_min} min` : "full body"} · no equipment
             </span>
           </button>
         )}
+      </div>
+      <div className="quick-row" role="group" aria-label="Yoga and recovery">
         {yoga && (
           <button type="button" className={cls("yoga")} data-testid="quick-yoga" onClick={() => launch(yoga)}>
             <span className="quick-name">Yoga — Intense</span>{tag("yoga")}

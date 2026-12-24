@@ -10,6 +10,7 @@ import LibraryScreen from "./screens/LibraryScreen";
 import RowCircuitScreen from "./screens/RowCircuitScreen";
 import { plannedRowKind } from "./lib/row-circuit";
 import PrepScreen from "./screens/PrepScreen";
+import { swapAlt } from "./lib/swap-alt";
 import { endAdhoc, startAdhoc } from "./lib/adhoc";
 import PeekScreen, { type PeekMode } from "./screens/PeekScreen";
 import type { BarTarget } from "./lib/bottom-bar";
@@ -463,7 +464,8 @@ export default function App() {
       <>
         {chrome}
         {flow === "setup" && (
-          <SetupScreen plan={launched} interrupted={false} onStart={onStartLaunched} />
+          <SetupScreen plan={launched} interrupted={false} onStart={onStartLaunched}
+            onSwap={(name) => setLaunched((p) => (p ? swapAlt(p, name) : p))} />
         )}
         {flow === "workout" && (
           <WorkoutScreen

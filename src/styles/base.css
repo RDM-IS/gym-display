@@ -448,3 +448,8 @@ input, textarea, select { font-size: max(16px, 1rem); }
 .library-min { color: var(--fg-dim); }
 .library-foot { margin-top: 12px; }
 .library-makeup { margin: 8px 0 4px; }
+
+/* TEST-ENV: a strip over the top edge of the test app. Never takes a tap. */
+.test-banner { position: fixed; z-index: 1000; top: var(--safe-top); left: 50%; transform: translateX(-50%);
+  padding: 2px 14px 3px; border-radius: 0 0 8px 8px; background: #c2410c; color: #fff; font-size: 13px;
+  font-weight: 700; white-space: nowrap; pointer-events: none; }

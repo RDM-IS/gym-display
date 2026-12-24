@@ -21,6 +21,19 @@ export interface SetEntry {
   setup?: MachineSetup | null;
 }
 
+/** "Reps dropped": how many fewer than the set before it, at the same weight or
+ * lighter. 0 when there is nothing fair to compare. */
+export function repsDropped(sets: readonly SetEntry[] | undefined): number {
+  if (!sets || sets.length < 2) return 0;
+  const [prev, last] = sets.slice(-2);
+  if (prev.reps_done == null || last.reps_done == null) return 0;
+  if ((last.weight_lbs ?? 0) > (prev.weight_lbs ?? 0)) return 0;
+  return Math.max(0, prev.reps_done - last.reps_done);
+}
+
+/** A drop this big means the rest was too short. */
+export const REPS_DROP_MORE_REST = 3;
+
 export type SessionSets = Record<string, SetEntry[]>;
 export type ServerLoggedCount = Record<string, number>;
 
@@ -218,7 +231,7 @@ export function restAutoContinues(
   sessionSets: SessionSets,
   serverLoggedCount: ServerLoggedCount,
 ): boolean {
-  if (!step || step.kind !== "rest" || !step.holdAtEnd) return false;
+  if (!step || step.kind !== "rest" || !step.holdAtEnd || step.minRest) return false;
   const name = step.precedingExerciseRef?.name;
   if (!name) return false;
   return loggedCountFor(name, sessionSets, serverLoggedCount) >= round;

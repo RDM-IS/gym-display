@@ -8,6 +8,18 @@ itself (see `src/lib/api.ts`).
 Two independent gates run before the key is attached. Both live in
 `shared/api-proxy.ts`.
 
+## Two servers (TEST-ENV)
+
+| Address | Server | Key |
+| --- | --- | --- |
+| `gym.rdm.is` | production | `HEALTH_API_KEY` |
+| `*.gym-display.pages.dev` | `TEST_API_URL` | `TEST_HEALTH_API_KEY` |
+
+A preview never reaches production. If its two variables are missing, or name the
+production server or key, it answers `503 {"error":"test_server_not_set_up"}`.
+Setup is in the artemis repo, `docs/TEST_ENV.md`. Branch `test` is
+`test.gym-display.pages.dev`.
+
 ## Gate 1 — host guard (403)
 
 Only hostnames that sit behind Cloudflare Access are proxied:
@@ -45,12 +57,14 @@ unreachable, requests are rejected rather than proxied.
 
 ## Environment variables
 
-Set on the Pages project in **both** Production and Preview (the proxy picks
-whichever audience the token carries, so the same pair works everywhere):
+The two audience tags go in **both** Production and Preview (the proxy picks
+whichever audience the token carries); the server variables go where the table says:
 
 | Variable | Required | Value |
 | --- | --- | --- |
-| `HEALTH_API_KEY` | yes | Lambda API key (secret). |
+| `HEALTH_API_KEY` | Production only | Lambda API key (secret). |
+| `TEST_API_URL` | Preview only | Test server base, ending in `/api`. |
+| `TEST_HEALTH_API_KEY` | Preview only | The test server's own key (secret). |
 | `ACCESS_AUD_PRODUCTION` | yes* | AUD tag of the `gym.rdm.is` Access application. |
 | `ACCESS_AUD_PREVIEW` | yes* | AUD tag of the Pages preview Access application. |
 | `ACCESS_AUD` | no | Legacy single-audience variable; still honoured. |

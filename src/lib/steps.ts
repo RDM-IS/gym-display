@@ -41,6 +41,11 @@ export interface Step {
   circuitId?: string;
   /** Distinguishes the inter-round rest from regular inter-exercise rests. */
   isRoundBreak?: boolean;
+  /** FULLBODY-ABC: a minimum rest. Never advances by itself. */
+  minRest?: boolean;
+  /** This round break also runs after the LAST round, so the final set of a
+   * pair gets its rest and its logger like every other set. */
+  runsLastRound?: boolean;
   /** Circuit exercise (and the rest after it) with fewer sets than the
    * circuit has rounds — the cursor skips it in rounds > activeRounds. */
   activeRounds?: number;
@@ -200,12 +205,12 @@ function buildCircuit(b: Builder, blocks: CircuitBlocks): void {
       const rounds = segmentRounds(seg);
       appendCircuitBody(b, list, rounds,
         seg.rest_between_rounds_sec ?? blocks.rest_between_rounds_sec ?? 60,
-        `seg${k}`, `${rounds} × ${seg.title}`);
+        `seg${k}`, `${rounds} × ${seg.title}`, !!blocks.min_rest);
     });
   } else {
     const rounds = Math.max(1, blocks.rounds ?? 1);
     appendCircuitBody(b, exercises, rounds, blocks.rest_between_rounds_sec ?? 60,
-      "main", `${rounds} × Circuit`);
+      "main", `${rounds} × Circuit`, !!blocks.min_rest);
   }
 
   // Cooldown.
@@ -245,6 +250,7 @@ function appendCircuitBody(
   roundBreakSec: number,
   circuitId: string,
   title: string,
+  minRest = false,
 ): void {
   if (exercises.length === 0) return;
   const sec = startSection(b, "circuit", title, rounds);
@@ -267,25 +273,27 @@ function appendCircuitBody(
       b.steps.push({
         kind: "rest",
         label: "Rest",
-        duration_sec: ex.rest_after_sec ?? DEFAULT_EXERCISE_REST_SEC,
+        duration_sec: (minRest ? ex.min_rest_sec : null) ?? ex.rest_after_sec ?? DEFAULT_EXERCISE_REST_SEC,
         precedingExerciseRef: ex,
         totalRounds: rounds,
         circuitId,
-        holdAtEnd: ex.format === "reps",
+        holdAtEnd: minRest || ex.format === "reps",
         activeRounds,
+        ...(minRest ? { minRest } : {}),
       });
-    } else if (rounds > 1) {
+    } else if (rounds > 1 || minRest) {
       // Round-break rest. Lives at the END of the circuit body. On the
       // last round, the cursor skips this step and moves on.
       b.steps.push({
         kind: "rest",
-        label: "Between rounds",
-        duration_sec: roundBreakSec,
+        label: minRest ? "Rest" : "Between rounds",
+        duration_sec: (minRest ? ex.min_rest_sec : null) ?? roundBreakSec,
         precedingExerciseRef: ex,
         totalRounds: rounds,
         circuitId,
-        holdAtEnd: ex.format === "reps",
+        holdAtEnd: minRest || ex.format === "reps",
         isRoundBreak: true,
+        ...(minRest ? { minRest, runsLastRound: true } : {}),
       });
     }
   }
@@ -536,7 +544,7 @@ function settle(steps: Step[], idx: number, round: number, circuitId: string | u
   while (i < steps.length && steps[i].circuitId === circuitId && circuitId) {
     const s = steps[i];
     if (inactive(s, round)) { i++; continue; }
-    if (s.isRoundBreak && s.totalRounds === round) { i++; continue; }
+    if (s.isRoundBreak && !s.runsLastRound && s.totalRounds === round) { i++; continue; }
     break;
   }
   return i;
@@ -594,6 +602,7 @@ function nextCursorPlain(steps: Step[], cur: Cursor): Cursor | null {
   if (
     candidate &&
     candidate.isRoundBreak &&
+    !candidate.runsLastRound &&
     candidate.totalRounds &&
     candidate.totalRounds === cur.currentRound &&
     candidate.circuitId === s.circuitId
@@ -630,7 +639,7 @@ export function prevCursor(steps: Step[], cur: Cursor): Cursor {
   if (body && /^seg\d+$/.test(body) && rounds && rounds > 1) {
     let i = prevIdx;
     while (i > 0 && steps[i].circuitId === body
-           && (steps[i].isRoundBreak || inactive(steps[i], rounds))) i--;
+           && ((steps[i].isRoundBreak && !steps[i].runsLastRound) || inactive(steps[i], rounds))) i--;
     if (steps[i].circuitId === body) return { stepIndex: i, currentRound: rounds };
   }
   return { stepIndex: prevIdx, currentRound: 1 };
@@ -660,7 +669,7 @@ export function totalDurationSec(session: FlatSession): number {
   let total = 0;
   for (const s of session.steps) {
     if (s.circuitId && s.totalRounds && s.totalRounds > 1) {
-      if (s.isRoundBreak) {
+      if (s.isRoundBreak && !s.runsLastRound) {
         total += s.duration_sec * (s.totalRounds - 1);
       } else {
         total += s.duration_sec * s.totalRounds;

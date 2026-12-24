@@ -494,8 +494,9 @@ describe("segmented circuit (FULLBODY-1)", () => {
 describe("strength_full labels (WEEK-TEMPLATE)", () => {
   it("names the session and the strength button", async () => {
     const { sessionLabel, strengthLabel, STRENGTH_TYPES } = await import("../src/lib/format");
-    expect(sessionLabel({ session_type: "strength_full" })).toBe("Full Body");
-    expect(strengthLabel("strength_full")).toBe("Strength — Full Body");
+    expect(sessionLabel({ session_type: "strength_full" })).toBe("Circuit A");
+    expect(strengthLabel("strength_full")).toBe("Circuit A");
+    expect(strengthLabel("strength_fb_b")).toBe("Full Body B");
     expect(strengthLabel("strength_b")).toBe("Strength B");
     expect(strengthLabel(null)).toBe("Strength");
     expect(STRENGTH_TYPES.has("strength_full")).toBe(true);

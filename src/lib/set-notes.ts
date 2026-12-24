@@ -63,9 +63,12 @@ export function composeSetNotes(opts: {
   setup?: MachineSetup | null;
   pain?: readonly PainEntry[];
   flags?: readonly QuickFlag[];
+  /** He said there was no weight, on a lift that usually has one. */
+  noWeight?: boolean;
 }): string | null {
   const parts: string[] = [];
   if (opts.finisher) parts.push("finisher");
+  if (opts.noWeight) parts.push("no weight");
   for (const f of SETUP_FIELDS) {
     const v = opts.setup?.[f];
     if (v != null) parts.push(`${f}=${v}`);
@@ -116,9 +119,9 @@ export function parsePain(notes: string | null | undefined): PainEntry[] {
 // seat + pin setting"). Keep the part that is actually a reminder.
 // ---------------------------------------------------------------------------
 
-/** A leading prescription — "2×10-12", "3x8-12", "2 × 12" — and whatever
+/** A leading prescription — "2×10-12", "3x8-12", "2 × 12", "8-12 reps" — and whatever
  * separator follows it. Anchored, so "10 each side" is left alone. */
-const PRESCRIPTION = /^\s*\d+\s*[×x]\s*\d+(?:\s*-\s*\d+)?\s*[;,.·|-]?\s*/i;
+const PRESCRIPTION = /^\s*(?:\d+\s*[×x]\s*\d+(?:\s*-\s*\d+)?|\d+\s*-\s*\d+\s+reps)\s*[;,.·|-]?\s*/i;
 
 /** The exercise note with its prescription prefix removed, or null when
  * nothing else was there. */

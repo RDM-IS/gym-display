@@ -1,5 +1,5 @@
 import type { SessionDayRow, SessionSetRow } from "./types";
-import type { Step } from "./steps";
+import { nextExerciseFor, type Step } from "./steps";
 
 // GD-STRENGTH-CUES (Ryan, 2026-09-20) — strength sessions only. The beeps stay
 // exactly as they are; this adds voice and one on-screen block on top.
@@ -174,9 +174,14 @@ export function promptTarget(
   let ex: Step["exerciseRef"];
   let forRound = round;
   if (step.isRoundBreak) {
-    if (step.totalRounds != null && round >= step.totalRounds) return null;
-    ex = steps.find((s) => s.kind === "exercise" && s.circuitId === step.circuitId)?.exerciseRef;
-    forRound = round + 1;
+    if (step.totalRounds != null && round >= step.totalRounds) {
+      // FULLBODY-ABC: this rest leads into the next pair, or into nothing.
+      ex = step.runsLastRound ? nextExerciseFor(steps, index, round) ?? undefined : undefined;
+      forRound = 1;
+    } else {
+      ex = steps.find((s) => s.kind === "exercise" && s.circuitId === step.circuitId)?.exerciseRef;
+      forRound = round + 1;
+    }
   } else {
     const next = steps[index + 1];
     if (!next || next.kind !== "exercise") return null;

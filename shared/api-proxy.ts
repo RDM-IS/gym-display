@@ -1,4 +1,9 @@
 /**
+ * TEST-ENV (2026-12-23): gym.rdm.is is the only address that reaches the real
+ * server. Every *.gym-display.pages.dev address goes to the test server named by
+ * TEST_API_URL, with its own key. If that isn't set up, the request stops here
+ * with 503 test_server_not_set_up: it never falls back to production.
+ *
  * The /api/* proxy, as a plain Request -> Response function so it can be
  * exercised outside the Workers runtime. The Pages Function is a thin wrapper.
  *
@@ -23,10 +28,14 @@ import {
   extractAccessToken,
   verifyAccessJwt,
 } from "./access-jwt";
+import { isTestHost } from "../src/lib/test-copy";
 
 export interface ApiProxyEnv {
   /** Lambda API key. Only ever attached to a request that passed both gates. */
   HEALTH_API_KEY: string;
+  /** TEST-ENV: the test server's base, ending in /api, and its own key. */
+  TEST_API_URL?: string;
+  TEST_HEALTH_API_KEY?: string;
   /** AUD tag of the gym.rdm.is Access application. */
   ACCESS_AUD_PRODUCTION?: string;
   /** AUD tag of the Pages preview (*.gym-display.pages.dev) Access application. */
@@ -48,15 +57,36 @@ export const UPSTREAM =
   "https://inolj7bn99.execute-api.us-east-1.amazonaws.com/default/rdmis-crm-api/api";
 
 const PRODUCTION_HOST = "gym.rdm.is";
-const PREVIEW_SUFFIX = ".gym-display.pages.dev";
 
 export function isAllowedApiHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/\.$/, "");
   if (host === PRODUCTION_HOST) return true;
-  // endsWith on the dotted suffix: "x.gym-display.pages.dev" passes, the bare
-  // "gym-display.pages.dev" and look-alikes such as "evilgym-display.pages.dev"
-  // do not. A non-empty label must precede the suffix.
-  return host.endsWith(PREVIEW_SUFFIX) && host.length > PREVIEW_SUFFIX.length;
+  // "x.gym-display.pages.dev" passes; the bare "gym-display.pages.dev" and
+  // look-alikes such as "evilgym-display.pages.dev" do not.
+  return isTestHost(host);
+}
+
+/** Where a request from `hostname` goes, or null when it may go nowhere. */
+export function upstreamFor(hostname: string, env: ApiProxyEnv): { base: string; key: string } | null {
+  if (!isTestHost(hostname)) return { base: UPSTREAM, key: env.HEALTH_API_KEY };
+  const base = (env.TEST_API_URL ?? "").trim().replace(/\/+$/, "");
+  const key = (env.TEST_HEALTH_API_KEY ?? "").trim();
+  if (!base || !key || key === env.HEALTH_API_KEY) return null;
+  try {
+    const url = new URL(base);
+    // A copy-paste of the production address must not work either.
+    if (url.protocol !== "https:" || url.host === new URL(UPSTREAM).host) return null;
+  } catch {
+    return null;
+  }
+  return { base, key };
+}
+
+export function testServerMissingResponse(): Response {
+  return new Response(JSON.stringify({ error: "test_server_not_set_up" }), {
+    status: 503,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
 }
 
 export function forbiddenHostResponse(): Response {
@@ -97,10 +127,12 @@ export async function handleApiRequest(
   if (!verdict.ok) return accessRequiredResponse();
 
   const path = url.pathname.replace(/^\/api/, "");
-  const target = UPSTREAM + path + url.search;
+  const upstream = upstreamFor(url.hostname, env);
+  if (!upstream) return testServerMissingResponse();
+  const target = upstream.base + path + url.search;
 
   const headers = new Headers(request.headers);
-  headers.set("X-API-Key", env.HEALTH_API_KEY);
+  headers.set("X-API-Key", upstream.key);
   headers.delete("host");
   // The caller's Access identity stays at the edge; upstream has no use for it.
   headers.delete("cookie");

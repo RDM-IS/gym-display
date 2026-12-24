@@ -67,9 +67,15 @@ describe("the edges", () => {
   });
 
   it("a bodyweight last set shows BW, not a blank weight", () => {
-    render(<StrengthTiles reps={12} cap={6} last={{ ...LAST, weight_lbs: null }} />);
+    render(<StrengthTiles reps={12} cap={6} last={{ ...LAST, weight_lbs: null }} noLoad />);
     expect(num("tile-last").textContent).toBe("BW");
     expect(text("tile-last-sub")).toBe("×12 · RPE 7");
+  });
+
+  it("a loaded lift saved without a weight says so, and is never called BW", () => {
+    render(<StrengthTiles reps={12} cap={6} last={{ ...LAST, weight_lbs: null }} />);
+    expect(num("tile-last").textContent).toBe("—");
+    expect(text("tile-last-sub")).toBe("×12 · no weight · RPE 7");
   });
 
   it("a last set with no RPE drops only that part", () => {

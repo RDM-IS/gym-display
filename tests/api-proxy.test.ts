@@ -6,6 +6,7 @@ import {
   configuredAudiences,
   handleApiRequest,
   isAllowedApiHost,
+  upstreamFor,
   type ApiProxyEnv,
 } from "../shared/api-proxy";
 import {
@@ -27,6 +28,8 @@ const ENV: ApiProxyEnv = {
   ACCESS_AUD_PRODUCTION: PROD_AUD,
   ACCESS_AUD_PREVIEW: PREVIEW_AUD,
   ACCESS_TEAM_DOMAIN: TEAM_DOMAIN,
+  TEST_API_URL: "https://test-server.example/api",
+  TEST_HEALTH_API_KEY: "test-key",
 };
 
 const PROD_ORIGIN = "https://gym.rdm.is";
@@ -156,14 +159,36 @@ describe("handleApiRequest — valid token for each audience", () => {
     expect(stub.upstream[0].headers.get("x-api-key")).toBe("super-secret-lambda-key");
   });
 
-  it("preview app token on a preview alias is proxied with the key", async () => {
+  it("a preview goes to the test server with the test key, never to production", async () => {
     const token = await signer.sign(claims({ aud: [PREVIEW_AUD] }));
     const { stub, resp } = call(
       request("/api/health/status", { token, origin: PREVIEW_ORIGIN })
     );
     expect((await resp).status).toBe(200);
     expect(stub.upstream).toHaveLength(1);
-    expect(stub.upstream[0].headers.get("x-api-key")).toBe("super-secret-lambda-key");
+    expect(stub.upstream[0].url).toBe("https://test-server.example/api/health/status");
+    expect(stub.upstream[0].headers.get("x-api-key")).toBe("test-key");
+  });
+
+  it.each([
+    ["nothing set", { TEST_API_URL: undefined, TEST_HEALTH_API_KEY: undefined }],
+    ["no key", { TEST_HEALTH_API_KEY: "" }],
+    ["the production server", { TEST_API_URL: UPSTREAM }],
+    ["the production key", { TEST_HEALTH_API_KEY: "super-secret-lambda-key" }],
+    ["not https", { TEST_API_URL: "http://test-server.example/api" }],
+    ["not a URL", { TEST_API_URL: "test" }],
+  ])("a preview with %s stops with 503, and a set is not written anywhere", async (_n, over) => {
+    const token = await signer.sign(claims({ aud: [PREVIEW_AUD] }));
+    const { stub, resp } = call(
+      request("/api/health/log", { token, method: "POST", origin: PREVIEW_ORIGIN }), { ...ENV, ...over });
+    const res = await resp;
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "test_server_not_set_up" });
+    expect(stub.upstream).toHaveLength(0);
+  });
+
+  it("gym.rdm.is ignores the test variables", () => {
+    expect(upstreamFor("gym.rdm.is", ENV)).toEqual({ base: UPSTREAM, key: "super-secret-lambda-key" });
   });
 
   it("accepts the CF_Authorization cookie when the header is absent", async () => {

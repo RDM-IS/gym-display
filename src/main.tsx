@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import ErrorBoundary from "./components/ErrorBoundary";
+import TestBanner from "./components/TestBanner";
 import SessionBanner from "./components/SessionBanner";
 import "./styles/base.css";
 import "./styles/workout.css";
@@ -21,6 +22,7 @@ if (!root) throw new Error("#root not found");
 
 createRoot(root).render(
   <StrictMode>
+    <TestBanner />
     <SessionBanner />
     <ErrorBoundary>
       <App />

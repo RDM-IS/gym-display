@@ -657,3 +657,16 @@
   width: min(100%, 60%);
   margin-top: 10px;
 }
+
+/* FULLBODY-ABC: the minimum rest. "Start early" is deliberately quiet; the
+   button that matters appears when the minimum has passed. */
+.btn--early { color: var(--fg-dim); font-size: 15px; }
+.restlog-start { min-height: var(--tap-primary); }
+.restlog-more { padding: 12px 16px; border-radius: 10px; border: 2px solid var(--warn); font-size: 19px;
+  font-weight: 700; text-align: center; }
+.restlog-skipped { border-color: var(--line); }
+.setup-swap { margin-left: 12px; min-height: var(--tap); padding: 4px 14px; font-size: 15px; }
+.log-noweight { min-height: var(--tap); }
+/* The Log button stays in reach however long the card above it gets. */
+.workout-pane--log .log-save { position: sticky; bottom: 0; z-index: 1; }
+.workout-pane--log .log-save:disabled { background: #6b6560; }   /* solid: the card scrolls under it */

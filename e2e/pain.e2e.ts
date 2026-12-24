@@ -106,6 +106,7 @@ test("pain chip: region + rating, no keyboard, posted note, Status still flags i
   await expect(picker).toBeVisible();
   await picker.getByRole("button", { name: "shoulder", exact: true }).tap();
   await picker.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);   // let the tapped chip finish its press animation
 
   const noKeyboard = await page.evaluate(() =>
     Array.from(document.querySelectorAll("input, textarea, select, [contenteditable]"))

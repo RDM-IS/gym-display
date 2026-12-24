@@ -337,7 +337,7 @@ test.describe("Sessions: the Bodyweight button (SESSION-OPEN 3a)", () => {
     const bw = page.getByTestId("quick-bodyweight");
     await expect(bw).toBeVisible();
     await expect(bw).toContainText("Bodyweight");
-    await expect(page.getByTestId("quick-strength")).toContainText("Full Body");
+    await expect(page.getByTestId("quick-strength")).toContainText("Circuit A");
     const box = (await bw.boundingBox())!;
     for (const n of await navBoxes(page)) {
       expect(overlaps(box, n), "Bodyweight sits under the nav").toBe(false);
