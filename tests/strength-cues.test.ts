@@ -38,7 +38,7 @@ describe("the reps-left line", () => {
     expect(repsLeftHint(7.5)).toBe("~2–3 reps left");
     expect(repsLeftHint(8)).toBe("~2 reps left");
     // (key order is JS's business — integer-like keys sort first)
-    expect(new Set(Object.keys(REPS_LEFT_BY_CAP))).toEqual(new Set(["6", "7", "7.5", "8"]));
+    expect(new Set(Object.keys(REPS_LEFT_BY_CAP))).toEqual(new Set(["6", "7", "7.5", "8", "9"]));
   });
 
   it("6.0 and 6 are the same cap", () => {
@@ -46,7 +46,8 @@ describe("the reps-left line", () => {
   });
 
   it("a cap with no entry says nothing rather than guessing", () => {
-    expect(repsLeftHint(9)).toBeNull();
+    expect(repsLeftHint(9)).toBe("~1 rep left");      // the last set of a lift
+    expect(repsLeftHint(9.5)).toBeNull();
     expect(repsLeftHint(null)).toBeNull();
     expect(repsLeftHint(undefined)).toBeNull();
     expect(repsLeftHint(NaN)).toBeNull();

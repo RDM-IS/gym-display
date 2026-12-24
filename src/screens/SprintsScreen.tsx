@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { CARDIO_ORDER } from "../lib/coach";
 import Stepper from "../components/Stepper";
 import { unlockAudio, unlockSpeech } from "../lib/audio";
 import { ownerOf, type RestMode } from "../lib/row-circuit";
@@ -39,6 +40,7 @@ export default function SprintsScreen({ plan = null, onRunningChange, onExit }: 
       <div className="h2 dim" data-testid="sprints-total">
         {clock(sprintTotalSec(s))} total · {s.rounds} × {clock(s.hard_sec)} hard
       </div>
+      <p className="desc" data-testid="sprint-order">{CARDIO_ORDER.sprints}</p>
       <div className="sprint-rows">
         <section className="sprint-row" aria-label="Recovery">
           <h2 className="section-title">Recovery</h2>

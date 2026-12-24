@@ -36,7 +36,9 @@ import {
   type Step,
 } from "../lib/timer";
 import { flattenBlocksToSteps, nextExerciseFor } from "../lib/steps";
-import { resumeCursor, setForVisit, visitIndexAt } from "../lib/resume";
+import { resumeCursor, setForVisit, upcomingVisit, visitIndexAt } from "../lib/resume";
+import { isRecord, targetFor, type Target } from "../lib/target";
+import { afterSet, coachLine, spokenTarget } from "../lib/coach";
 import {
   beepCountdown,
   beepEndOfRest,
@@ -284,6 +286,33 @@ function WorkoutRun({
   }, [gentle, holding, state.status, current, visit, sessionSets,
       serverLoggedCount]);
 
+  // TODAYS-TARGET: one weight and rep count for a set of a Full Body lift,
+  // the same on screen, in the voice and on the card he logs it with.
+  const targetOf = (ex: PlannedExercise | null | undefined, setNum: number): Target | null => {
+    if (!ex) return null;
+    const total = totalSetsFor(plan, ex.name);
+    return targetFor({ plan, ex, setNum: Math.min(setNum, total), total, date: todayISO, days: priorDays,
+      last: lastLogged[ex.name] ?? null,
+      today: (sessionSets[ex.name] ?? []).filter((s) => s.set_num < setNum) });
+  };
+  const upcoming = (name: string) => upcomingVisit(state.steps, state.cursor, name);
+
+  // The first lift has no rest before it, so its target is said as the last
+  // warm-up stage starts, while there is still time to load the bar.
+  const firstLift = current?.kind === "warmup" && state.steps[state.cursor.stepIndex + 1]?.kind === "exercise"
+    ? state.steps[state.cursor.stepIndex + 1].exerciseRef ?? null : null;
+  const firstLiftSaid = useRef(false);
+  useEffect(() => {
+    if (!firstLift || firstLiftSaid.current || !hydrated) return;
+    const t = targetOf(firstLift, 1);
+    if (!t) return;
+    firstLiftSaid.current = true;
+    const text = spokenTarget(firstLift.name, t, `${todayISO}${firstLift.name}`,
+      (s) => fitsInRest(s, current?.duration_sec ?? 0, storedRate()));
+    if (text) speak(text);
+  // Once, when the stage starts; later renders carry nothing new to say.
+  }, [firstLift, hydrated]);
+
   // GD-STRENGTH-CUES: one spoken prompt per exercise per ROUND (GD-ROUND-CUES,
   // 2026-09-23), at the START of the rest period that precedes it. Not between
   // sets of the same exercise, and not before the first — there is no rest to
@@ -293,6 +322,13 @@ function WorkoutRun({
                                 spokenForRef.current, state.cursor.currentRound);
     if (!target) return;
     const { exercise: ex, restSec, key } = target;
+    const t = targetOf(ex, upcoming(ex.name));
+    if (t) {
+      spokenForRef.current.add(key);
+      const said = spokenTarget(ex.name, t, `${todayISO}${ex.name}`, (s) => fitsInRest(s, restSec, storedRate()));
+      if (said) speak(said);
+      return;
+    }
     const average = lastSessionAverage(priorDays, ex.name, todayISO);
     const text = exercisePrompt({
       name: ex.name,
@@ -506,6 +542,8 @@ function WorkoutRun({
 
   if (!current) return null;
 
+  const upNextEx = current.kind === "rest" ? nextExerciseFor(state.steps, state.cursor.stepIndex, state.cursor.currentRound) : null;
+  const upNextTarget = upNextEx ? targetOf(upNextEx, upcoming(upNextEx.name)) : null;
   const flashCountdown =
     state.status === "running" && !strengthSet && Math.ceil(shownLeft) <= 3 && shownLeft > 0;
   const density = restExercise ? "log" : "glance";
@@ -570,6 +608,10 @@ function WorkoutRun({
                 serverLoggedCount={serverLoggedCount}
                 lastLogged={lastLogged}
                 isFinisher={current.circuitId === "finisher"}
+                target={targetOf(findExercise(plan, restExercise.name), restEntryRef.current.setNum)}
+                nextTarget={upNextTarget}
+                days={priorDays}
+                date={todayISO}
                 onLoggedSet={onLoggedSet}
                 onNext={nextStep}
                 onDeferNext={canDeferNext === "yes" && !gentle ? deferNext : null}
@@ -595,6 +637,8 @@ function WorkoutRun({
                 lastLogged={lastLogged}
                 upNextExercise={nextExerciseFor(state.steps, state.cursor.stepIndex,
                                                 state.cursor.currentRound)}
+                target={current.kind === "exercise" ? targetOf(current.exerciseRef, visit) : upNextTarget}
+                seed={todayISO}
               />
             )}
           </div>
@@ -739,6 +783,8 @@ function Glance({
   serverLoggedCount,
   lastLogged,
   upNextExercise,
+  target,
+  seed,
 }: {
   plan: Plan;
   step: Step;
@@ -751,6 +797,9 @@ function Glance({
   lastLogged: Record<string, LastLoggedEntry>;
   /** GD-REST-TILES: what a rest leads into. Null on the final rest. */
   upNextExercise: PlannedExercise | null;
+  /** TODAYS-TARGET: for this set, or during a rest for the one coming up. */
+  target: Target | null;
+  seed: string;
 }) {
   const side = sideNow(step.side_sec, step.duration_sec, remaining);
   const timeLabel = side ? SIDE_LABEL[side.phase] : "Time left";
@@ -784,7 +833,7 @@ function Glance({
         <div className="glance-set">{step.isRoundBreak ? "Between rounds" : "Rest"}</div>
         <div className="glance-time mono" data-testid="glance-time" data-mode="rest">{formatMMSS(remaining)}</div>
         {step.label && step.label !== "Rest" && <div className="glance-desc">{step.label}</div>}
-        <UpNextTiles plan={plan} exercise={upNextExercise}
+        <UpNextTiles plan={plan} exercise={upNextExercise} target={target}
                      sessionSets={sessionSets} lastLogged={lastLogged} />
       </>
     );
@@ -835,11 +884,13 @@ function Glance({
   if (ex?.format === "reps") {
     return (
       <div className="glance-strength" data-mode="set" data-testid="glance-strength">
-        <StrengthTiles reps={ex.target_reps ?? null} cap={capForHint} last={last}
+        <StrengthTiles reps={target?.reps ?? ex.target_reps ?? null} cap={target?.cap ?? capForHint} last={last}
+                       shoot={target?.weight ?? null}
                        lastRound={shown?.round ?? null}
                        noLoad={hasNoLoad(ex, plan.blocks?.load_config)} />
         {setLabel && <div className="glance-set">{setLabel}</div>}
         <div className="glance-name">{name}</div>
+        {target && <div className="glance-desc glance-coach" data-testid="coach-line">{coachLine(target, `${seed}${name}`)}</div>}
         {tags.length > 0 && <div className="glance-target glance-adjusted">{tags.join(" · ")}</div>}
         {/* Takes whatever height is left, so it can never push the tiles or the
             clock off the stage. Nothing renders without a drawing. */}
@@ -889,6 +940,10 @@ function RestLog({
   restElapsed,
   skipped,
   onLogAnyway,
+  target,
+  nextTarget,
+  days,
+  date,
 }: {
   plan: Plan;
   exerciseName: string;
@@ -913,12 +968,30 @@ function RestLog({
   /** He skipped the set this rest follows. */
   skipped: boolean;
   onLogAnyway: () => void;
+  /** TODAYS-TARGET: what the set being logged was told, and the one coming up. */
+  target: Target | null;
+  nextTarget: Target | null;
+  days: readonly SessionDayRow[];
+  date: string;
 }) {
   const exercise = findExercise(plan, exerciseName);
   const total = totalSetsFor(plan, exerciseName);
   const logged = loggedCountFor(exerciseName, sessionSets, serverLoggedCount);
   const thisSetLogged = logged >= setNum;
   const lastHint = lastLogged[exerciseName] ?? null;
+  // COACH: a word on the set just logged. Spoken only when it is worth it and
+  // nothing else is being said.
+  const justDone = thisSetLogged ? sessionSets[exerciseName]?.find((s) => s.set_num === setNum) ?? null : null;
+  const word = justDone && target ? afterSet(justDone, {
+    record: !justDone.pain && isRecord(exerciseName, justDone, lastHint, days,
+      (sessionSets[exerciseName] ?? []).filter((s) => s.set_num < setNum)),
+    push: !justDone.pain && !["light", "pain", "eased"].includes(target.why),
+    seed: `${date}${exerciseName}${setNum}`,
+  }) : null;
+  const wordText = word?.loud ? word.text : null;
+  useEffect(() => {
+    if (wordText && !window.speechSynthesis?.speaking) speak(wordText);
+  }, [wordText]);
   const dropped = minRest && thisSetLogged ? repsDropped(sessionSets[exerciseName]) : 0;
 
   return (
@@ -943,7 +1016,7 @@ function RestLog({
             </button>
           )}
         </div>
-        <UpNextTiles plan={plan} exercise={upNextExercise}
+        <UpNextTiles plan={plan} exercise={upNextExercise} target={nextTarget}
                      sessionSets={sessionSets} lastLogged={lastLogged} />
       </div>
       {/* GD-DISTANCE: exercise notes moved here from the active set. This is
@@ -957,6 +1030,7 @@ function RestLog({
           {minRest ? `${upNextExercise!.name}: ` : ""}{setupReminder((minRest ? upNextExercise : exercise)?.notes)}
         </div>
       )}
+      {word && <div className="restlog-word" role="status" data-testid="coach-word">{word.text}</div>}
       {dropped >= REPS_DROP_MORE_REST && (
         <div className="restlog-more" role="status" data-testid="more-rest">
           Down {dropped} reps from your last set. Take 30 seconds more.
@@ -993,7 +1067,7 @@ function RestLog({
           week_num={plan.week_num}
           set_num={setNum}
           total_sets={total}
-          prefill={computePrefill(
+          prefill={withTarget(target, computePrefill(
             exerciseName,
             exercise.format,
             exercise.target_load_lbs ?? null,
@@ -1002,7 +1076,7 @@ function RestLog({
             sessionSets,
             lastHint,
             exercise.load_from != null,
-          )}
+          ))}
           lastHint={lastHint}
           alreadyFullyLogged={false}
           isFinisher={isFinisher}
@@ -1011,6 +1085,13 @@ function RestLog({
       )}
     </>
   );
+}
+
+/** The card opens on what he was told to lift, not on last week's set. */
+function withTarget(t: Target | null, p: ReturnType<typeof computePrefill>): ReturnType<typeof computePrefill> {
+  if (!t) return p;
+  // First time: no number to offer. "Back from a break" etc. all have one.
+  return { ...p, weight: t.weight ?? (t.why === "first" ? null : p.weight), reps: t.reps ?? p.reps };
 }
 
 function findExercise(plan: Plan, name: string) {

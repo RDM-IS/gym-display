@@ -627,3 +627,9 @@
 /* The Log button stays in reach however long the card above it gets. */
 .workout-pane--log .log-save { position: sticky; bottom: 0; z-index: 1; }
 .workout-pane--log .log-save:disabled { background: #8d8178; }   /* solid: the card scrolls under it */
+/* COACH: the word on the set just logged. */
+.restlog-word { padding: 10px 16px; border-radius: 10px; font-size: 20px; font-weight: 800; text-align: center;
+  background: var(--accent); color: var(--accent-ink, #2A211C); }
+.glance-coach { font-weight: 700; }
+.setup-target { font-weight: 800; color: var(--accent-text); }
+.setup-order { font-size: 20px; }

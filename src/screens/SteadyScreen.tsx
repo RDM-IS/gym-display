@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CARDIO_ORDER } from "../lib/coach";
 import Stepper from "../components/Stepper";
 import { STEADY_NAME, steadyPlan } from "../lib/sprints";
 import type { Plan } from "../lib/types";
@@ -18,6 +19,7 @@ export default function SteadyScreen({ minutes = 40, machine = null, today, onSt
   return (
     <div className="screen screen--scroll rc-ready" data-testid="steady-ready">
       <div className="h1">{STEADY_NAME[on]}</div>
+      <p className="desc">{CARDIO_ORDER.steady}</p>
       <div className="chip-row chip-row--flags" role="group" aria-label="Machine">
         {MACHINES.map((m) => (
           <button key={m.key} type="button" className={`chip${on === m.key ? " chip--on" : ""}`}

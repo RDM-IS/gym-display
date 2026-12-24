@@ -1,6 +1,7 @@
 import StrengthTiles from "./StrengthTiles";
 import { lastShownFor, type SessionSets } from "../lib/log-state";
 import { hasNoLoad } from "../lib/weight-step";
+import type { Target } from "../lib/target";
 import type { LastLoggedEntry, Plan, PlannedExercise } from "../lib/types";
 
 // GD-REST-TILES (Ryan, 2026-09-23) — the rest screen's upper right.
@@ -21,11 +22,14 @@ export default function UpNextTiles({
   exercise,
   sessionSets,
   lastLogged,
+  target = null,
 }: {
   plan: Plan;
   exercise: PlannedExercise | null;
   sessionSets: SessionSets;
   lastLogged: Record<string, LastLoggedEntry>;
+  /** TODAYS-TARGET for the set coming up, when the lift has one. */
+  target?: Target | null;
 }) {
   if (!exercise) return null;
   const shown = lastShownFor(exercise.name, sessionSets, lastLogged);
@@ -36,8 +40,9 @@ export default function UpNextTiles({
       <StrengthTiles
         compact
         noLoad={hasNoLoad(exercise, plan.blocks?.load_config)}
-        reps={exercise.format === "reps" ? exercise.target_reps ?? null : null}
-        cap={cap}
+        reps={exercise.format === "reps" ? target?.reps ?? exercise.target_reps ?? null : null}
+        cap={target?.cap ?? cap}
+        shoot={target?.weight ?? null}
         last={shown?.entry ?? null}
         lastRound={shown?.round ?? null}
       />

@@ -267,7 +267,7 @@ test.describe("strength day", () => {
     await shot(page, "2-rest-log-keypad");
 
     await pad.getByRole("button", { name: "Done" }).tap();
-    await page.getByRole("button", { name: "RPE 7", exact: true }).tap();
+    await page.getByRole("button", { name: "3 left", exact: true }).tap();
     await page.getByRole("button", { name: "Log Leg press set 1" }).tap();
     await expect(page.locator(".restlog-done")).toBeVisible();
     expect(posted).toHaveLength(1);

@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import { estimatedMax, isRecord, repsAt, targetFor, type TargetInput } from "../src/lib/target";
+import { afterSet, coachLine, spokenTarget } from "../src/lib/coach";
+import type { LastLoggedEntry, Plan, PlannedExercise, SessionDayRow } from "../src/lib/types";
+
+// Synthetic weights, outside anything real (PUBLIC-FIXTURES): 500 lb and up.
+const EX = { name: "DB bench press", format: "reps", target_reps: 12, rep_low: 8, last_set_rpe: 9,
+  equipment_class: "dumbbell", segment: 0 } as unknown as PlannedExercise;
+const plan = (o: Record<string, unknown> = {}, ex: PlannedExercise = EX) => ({ plan_id: 1, plan_date: "2031-02-03", target_rpe: 8,
+  session_type: "strength_fb_a", blocks: { type: "circuit", exercises: [ex], rounds: 3, min_rest: true,
+    load_config: { dumbbell: { mode: "total", step: 10, min: 500, max: 900 } }, ...o } }) as unknown as Plan;
+type S = [number | null, number, number | null];
+const entry = (sets: S[], date = "2031-01-31", notes: string | null = null) => ({ exercise: EX.name, plan_date: date,
+  weight_lbs: sets[sets.length - 1][0], reps_done: sets[sets.length - 1][1], rpe_actual: sets[sets.length - 1][2], notes,
+  sets: sets.map(([weight_lbs, reps_done, rpe_actual]) => ({ weight_lbs, reps_done, rpe_actual })) }) as unknown as LastLoggedEntry;
+const t = (o: Partial<TargetInput> = {}) => {
+  const got = targetFor({ plan: plan(), ex: EX, setNum: 1, total: 3, last: null, today: [], date: "2031-02-03", ...o });
+  return got && [got.why, got.weight, got.reps, got.cap];
+};
+const done = (n: number, w: number, r: number, rpe: number | null, pain = false) =>
+  ({ set_num: n, weight_lbs: w, reps_done: r, rpe_actual: rpe, pain });
+
+describe("the first set, from last time", () => {
+  it("every set at the top earns the next weight, with the reps that weight allows", () => {
+    expect(t({ last: entry([[600, 12, 8], [600, 12, 8], [600, 12, 9]]) })).toEqual(["up", 610, 11, 8]);
+  });
+  it("two past the top on the last set earns it too", () => {
+    expect(t({ last: entry([[600, 11, 8], [600, 14, 9]]) })![0]).toBe("up");
+  });
+  it("otherwise the same weight and one more rep", () => {
+    expect(t({ last: entry([[600, 10, 8], [600, 9, 8]]) })).toEqual(["rep", 600, 11, 8]);
+  });
+  it("three or more left on every set goes up", () => {
+    expect(t({ last: entry([[600, 10, 7], [600, 10, 6]]) })![0]).toBe("coasted");
+  });
+  it("no effort logged: same weight, and never a guess", () => {
+    expect(t({ last: entry([[600, 12, null]]) })).toEqual(["no_effort", 600, 12, 8]);
+  });
+  it("more than four weeks off: 10% lighter, rounded down to the rack", () => {
+    expect(t({ last: entry([[600, 12, 8], [600, 12, 8]], "2030-12-20") })!.slice(0, 2)).toEqual(["back", 540]);
+  });
+  it("pain, a lighter week and an eased lift are never pushed", () => {
+    const great = entry([[600, 12, 6], [600, 14, 6]]);
+    expect(t({ last: { ...great, notes: "pain=shoulder:2" } })!.slice(0, 2)).toEqual(["pain", 600]);
+    expect(t({ last: great, plan: plan({ light: true }) })).toEqual(["light", 600, 10, 7]);
+    const eased = { ...EX, load_from: 600, target_load_lbs: 510 };
+    expect(t({ last: great, ex: eased, plan: plan({}, eased) })!.slice(0, 2)).toEqual(["eased", 510]);
+  });
+  it("three sessions at one weight without a rep gained: drop 10% and rebuild", () => {
+    const day = (d: string, r: number) => ({ plan_date: d, sets: [{ exercise: EX.name, weight_lbs: 600, reps_done: r, rpe_actual: 9 }] }) as unknown as SessionDayRow;
+    const days = [day("2031-01-31", 9), day("2031-01-24", 9), day("2031-01-17", 9)];
+    expect(t({ last: entry([[600, 9, 9]]), days })!.slice(0, 2)).toEqual(["stuck", 540]);
+    expect(t({ last: entry([[600, 9, 9]]), days: days.slice(0, 2) })![0]).toBe("rep");
+  });
+  it("first time says so, with no number", () => {
+    expect(t()).toEqual(["first", null, 12, 8]);
+  });
+  it("a weight that is not on this rack comes down to one that is", () => {
+    expect(t({ last: entry([[605, 10, 8]]) })!.slice(0, 2)).toEqual(["hold", 600]);
+  });
+  it("the heaviest weight in the room is the ceiling", () => {
+    expect(t({ last: entry([[900, 12, 8], [900, 12, 8]]) })!.slice(0, 2)).toEqual(["hold", 900]);
+  });
+  it("a lift without a rep range, or a room it can't read, gets none", () => {
+    const plain = { ...EX, rep_low: null };
+    expect(t({ ex: plain, plan: plan({}, plain), last: entry([[600, 12, 8]]) })).toBeNull();
+    expect(t({ plan: plan({ load_config: null }), last: entry([[600, 12, 8]]) })).toBeNull();
+  });
+});
+
+describe("the next set, from the one just done", () => {
+  const next = (s: ReturnType<typeof done>, n = 2, o: Partial<TargetInput> = {}) => t({ setNum: n, today: [s], ...o });
+  it("too easy goes up, too hard comes down, right stays", () => {
+    expect(next(done(1, 600, 12, 6))!.slice(0, 2)).toEqual(["set_up", 610]);
+    expect(next(done(1, 600, 12, 10))!.slice(0, 2)).toEqual(["set_down", 590]);
+    expect(next(done(1, 600, 6, 9))!.slice(0, 2)).toEqual(["set_down", 590]);
+    expect(next(done(1, 600, 10, 8))).toEqual(["set_same", 600, 10, 8]);
+    expect(next(done(1, 600, 10, null))!.slice(0, 2)).toEqual(["no_effort", 600]);
+  });
+  it("pain holds it, however easy it was", () => {
+    expect(next(done(1, 600, 12, 6, true))!.slice(0, 2)).toEqual(["pain", 600]);
+  });
+  it("the last set stops with one left", () => {
+    expect(next(done(2, 600, 10, 8), 3)).toEqual(["set_same", 600, 10, 9]);
+    expect(next(done(1, 600, 10, 8), 2, { total: 2, plan: plan({ light: true }) })).toEqual(["light", 600, 10, 7]);
+  });
+  it("after a reload, today's last logged set stands in", () => {
+    expect(t({ setNum: 2, last: entry([[600, 12, 6]], "2031-02-03") })!.slice(0, 2)).toEqual(["set_up", 610]);
+  });
+});
+
+describe("the arithmetic and the words", () => {
+  it("12 with 3 left is 15 possible", () => {
+    expect(estimatedMax(600, 12, 7)).toBe(900);
+    expect(repsAt(900, 600, 3)).toBe(12);
+  });
+  it("a record needs something to beat", () => {
+    const s = done(1, 610, 12, 8);
+    expect(isRecord(EX.name, s, null, [])).toBe(false);
+    expect(isRecord(EX.name, s, entry([[600, 12, 8]]), [])).toBe(true);
+    expect(isRecord(EX.name, s, entry([[620, 12, 8]]), [])).toBe(false);
+    expect(isRecord(EX.name, { ...s, rpe_actual: null }, entry([[600, 12, 8]]), [])).toBe(false);
+  });
+  const up = targetFor({ plan: plan(), ex: EX, setNum: 1, total: 3, date: "2031-02-03", today: [],
+    last: entry([[600, 12, 8], [600, 12, 8]]) })!;
+  it("says last time, then today, then the order; and drops them when the rest is short", () => {
+    const all = spokenTarget("DB bench press", up, "x", () => true)!;
+    expect(all).toMatch(/^DB bench press next\. Last time, 600 for 12, 2 left\. Today, 610 for 1\d\. .+/);
+    expect(spokenTarget("DB bench press", up, "x", (s) => s.length < 50)).toBe(`DB bench press next. Today, 610 for ${up.reps}.`);
+    expect(spokenTarget("DB bench press", up, "x", () => false)).toBeNull();
+  });
+  it("the last set gets the last-set order, and coasting gets called out", () => {
+    expect(coachLine({ ...up, lastSet: true, cap: 9 }, "x")).toBe("Last set. Every good rep until 1 is left.");
+    expect(coachLine({ ...up, lastSet: true, cap: 8 }, "x")).toBe("Last set. Every good rep until 2 are left.");
+    expect(afterSet(done(1, 600, 12, 6), { record: false, push: true, seed: "x" })?.loud).toBe(true);
+    expect(afterSet(done(1, 600, 12, 6), { record: false, push: false, seed: "x" })).toBeNull();
+    expect(afterSet(done(1, 600, 12, 8), { record: false, push: true, seed: "x" })).toBeNull();
+  });
+});

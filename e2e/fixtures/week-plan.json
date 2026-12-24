@@ -938,6 +938,7 @@
          "equipment_class": "smith",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 8.0,
          "alt": {
           "name": "DB goblet squat",
           "equipment_class": "dumbbell"
@@ -953,6 +954,7 @@
          "equipment_class": "dumbbell",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 9.0,
          "notes": "8-12 reps each side"
         },
         {
@@ -964,6 +966,7 @@
          "equipment_class": "smith",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 9.0,
          "alt": {
           "name": "DB bench press",
           "equipment_class": "dumbbell"
@@ -979,6 +982,7 @@
          "equipment_class": "cable",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 9.0,
          "notes": "8-12 reps"
         },
         {
@@ -990,6 +994,7 @@
          "equipment_class": "dumbbell",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 9.0,
          "notes": "8-12 reps"
         },
         {
@@ -1001,6 +1006,7 @@
          "equipment_class": "cable",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 9.0,
          "notes": "8-12 reps each side"
         }
        ],
@@ -1050,12 +1056,13 @@
         "mat"
        ],
        "coach_notes": [
-        "Stop with about 2 good reps left.",
+        "Stop with about 2 good reps left. Last set of each lift: go until 1 is left, 2 on the big leg lifts.",
         "Every set at 12 with good form: next weight up."
        ],
+       "light": false,
        "setup_notes": [
         "Foundation: 3 rounds, learn the lifts",
-        "Stop with about 2 good reps left.",
+        "Stop with about 2 good reps left. Last set of each lift: go until 1 is left, 2 on the big leg lifts.",
         "Every set at 12 with good form: next weight up."
        ],
        "location_key": "office",
@@ -1160,6 +1167,7 @@
          "equipment_class": "dumbbell",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 8.0,
          "notes": "8-12 reps"
         },
         {
@@ -1171,6 +1179,7 @@
          "equipment_class": "dumbbell",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 9.0,
          "notes": "8-12 reps"
         },
         {
@@ -1182,6 +1191,7 @@
          "equipment_class": "dumbbell",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 8.0,
          "notes": "8-12 reps each side"
         },
         {
@@ -1193,6 +1203,7 @@
          "equipment_class": "cable",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 9.0,
          "notes": "8-12 reps"
         },
         {
@@ -1204,6 +1215,7 @@
          "equipment_class": "cable",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 9.0,
          "notes": "8-12 reps"
         },
         {
@@ -1264,12 +1276,13 @@
         "mat"
        ],
        "coach_notes": [
-        "Stop with about 2 good reps left.",
+        "Stop with about 2 good reps left. Last set of each lift: go until 1 is left, 2 on the big leg lifts.",
         "Every set at 12 with good form: next weight up."
        ],
+       "light": false,
        "setup_notes": [
         "Foundation: 3 rounds, learn the lifts",
-        "Stop with about 2 good reps left.",
+        "Stop with about 2 good reps left. Last set of each lift: go until 1 is left, 2 on the big leg lifts.",
         "Every set at 12 with good form: next weight up."
        ],
        "location_key": "office",
@@ -1374,6 +1387,7 @@
          "equipment_class": "dumbbell",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 8.0,
          "notes": "8-12 reps each side"
         },
         {
@@ -1385,6 +1399,7 @@
          "equipment_class": "dumbbell",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 9.0,
          "notes": "8-12 reps"
         },
         {
@@ -1396,6 +1411,7 @@
          "equipment_class": "dumbbell",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 9.0,
          "notes": "8-12 reps"
         },
         {
@@ -1407,6 +1423,7 @@
          "equipment_class": "dumbbell",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 9.0,
          "notes": "8-12 reps"
         },
         {
@@ -1418,6 +1435,7 @@
          "equipment_class": "dumbbell",
          "target_reps": 12,
          "rep_low": 8,
+         "last_set_rpe": 9.0,
          "notes": "8-12 reps"
         },
         {
@@ -1478,12 +1496,13 @@
         "mat"
        ],
        "coach_notes": [
-        "Stop with about 2 good reps left.",
+        "Stop with about 2 good reps left. Last set of each lift: go until 1 is left, 2 on the big leg lifts.",
         "Every set at 12 with good form: next weight up."
        ],
+       "light": false,
        "setup_notes": [
         "Foundation: 3 rounds, learn the lifts",
-        "Stop with about 2 good reps left.",
+        "Stop with about 2 good reps left. Last set of each lift: go until 1 is left, 2 on the big leg lifts.",
         "Every set at 12 with good form: next weight up."
        ],
        "location_key": "office",
@@ -3509,5 +3528,407 @@
     ]
    }
   ]
+ },
+ "ride": {
+  "kind": "ride",
+  "session_type": "ride_ladder",
+  "display_name": "Ride ladder",
+  "row_exercise": "Ride ladder",
+  "rounds": 6,
+  "min_rounds": 1,
+  "max_rounds": 8,
+  "base": [
+   {
+    "round": 1,
+    "work_sec": 240,
+    "spm": 100
+   },
+   {
+    "round": 2,
+    "work_sec": 240,
+    "spm": 110
+   },
+   {
+    "round": 3,
+    "work_sec": 240,
+    "spm": 120
+   },
+   {
+    "round": 4,
+    "work_sec": 240,
+    "spm": 130
+   },
+   {
+    "round": 5,
+    "work_sec": 240,
+    "spm": 140
+   },
+   {
+    "round": 6,
+    "work_sec": 240,
+    "spm": 150
+   }
+  ],
+  "has_history": false,
+  "last_rounds": 0,
+  "options": {
+   "rate": {
+    "lever": "rate",
+    "ok": true,
+    "reason": null,
+    "rounds": [
+     {
+      "round": 1,
+      "work_sec": 240,
+      "spm": 110
+     },
+     {
+      "round": 2,
+      "work_sec": 240,
+      "spm": 120
+     },
+     {
+      "round": 3,
+      "work_sec": 240,
+      "spm": 130
+     },
+     {
+      "round": 4,
+      "work_sec": 240,
+      "spm": 140
+     },
+     {
+      "round": 5,
+      "work_sec": 240,
+      "spm": 150
+     },
+     {
+      "round": 6,
+      "work_sec": 240,
+      "spm": 160
+     }
+    ],
+    "row_sec": 1440,
+    "label": "+10 watts \u2014 110/120/130/140/150/160 watts \u00b7 4:00"
+   },
+   "time": {
+    "lever": "time",
+    "ok": true,
+    "reason": null,
+    "rounds": [
+     {
+      "round": 1,
+      "work_sec": 255,
+      "spm": 100
+     },
+     {
+      "round": 2,
+      "work_sec": 255,
+      "spm": 110
+     },
+     {
+      "round": 3,
+      "work_sec": 255,
+      "spm": 120
+     },
+     {
+      "round": 4,
+      "work_sec": 255,
+      "spm": 130
+     },
+     {
+      "round": 5,
+      "work_sec": 255,
+      "spm": 140
+     },
+     {
+      "round": 6,
+      "work_sec": 255,
+      "spm": 150
+     }
+    ],
+    "row_sec": 1530,
+    "label": "+0:15 each round \u2014 100/110/120/130/140/150 watts \u00b7 4:15"
+   },
+   "repeat": {
+    "lever": "repeat",
+    "ok": true,
+    "reason": null,
+    "rounds": [
+     {
+      "round": 1,
+      "work_sec": 240,
+      "spm": 100
+     },
+     {
+      "round": 2,
+      "work_sec": 240,
+      "spm": 110
+     },
+     {
+      "round": 3,
+      "work_sec": 240,
+      "spm": 120
+     },
+     {
+      "round": 4,
+      "work_sec": 240,
+      "spm": 130
+     },
+     {
+      "round": 5,
+      "work_sec": 240,
+      "spm": 140
+     },
+     {
+      "round": 6,
+      "work_sec": 240,
+      "spm": 150
+     }
+    ],
+    "row_sec": 1440,
+    "label": "Same as last time \u2014 100/110/120/130/140/150 watts \u00b7 4:00"
+   }
+  },
+  "unit": "watts",
+  "units": [
+   "watts",
+   "bpm"
+  ],
+  "step": 10,
+  "rate_label": "+10 watts",
+  "value_min": 40,
+  "value_max": 400,
+  "modality": "bike",
+  "device": "indoor trainer",
+  "unfinished": [],
+  "extrapolated": [],
+  "extrapolated_note": null,
+  "time_step_sec": 15,
+  "time_label": "+0:15 each round",
+  "default": "repeat",
+  "why": "no logged ride ladder yet \u2014 starting the ladder",
+  "rest": {
+   "sec": 60,
+   "rate": 18
+  },
+  "timing": {
+   "station_sec": 40,
+   "off_rower_sec": 15,
+   "between_moves_sec": 10,
+   "back_on_rower_sec": 15,
+   "cooldown_sec": 180
+  },
+  "stations": [
+   [],
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "available": true,
+  "last_reps": {}
+ },
+ "run": {
+  "kind": "run",
+  "session_type": "run_ladder",
+  "display_name": "Run ladder",
+  "row_exercise": "Run ladder",
+  "rounds": 6,
+  "min_rounds": 1,
+  "max_rounds": 8,
+  "base": [
+   {
+    "round": 1,
+    "work_sec": 240,
+    "spm": 720
+   },
+   {
+    "round": 2,
+    "work_sec": 240,
+    "spm": 705
+   },
+   {
+    "round": 3,
+    "work_sec": 240,
+    "spm": 690
+   },
+   {
+    "round": 4,
+    "work_sec": 240,
+    "spm": 675
+   },
+   {
+    "round": 5,
+    "work_sec": 240,
+    "spm": 660
+   },
+   {
+    "round": 6,
+    "work_sec": 240,
+    "spm": 645
+   }
+  ],
+  "has_history": false,
+  "last_rounds": 0,
+  "options": {
+   "rate": {
+    "lever": "rate",
+    "ok": true,
+    "reason": null,
+    "rounds": [
+     {
+      "round": 1,
+      "work_sec": 240,
+      "spm": 705
+     },
+     {
+      "round": 2,
+      "work_sec": 240,
+      "spm": 690
+     },
+     {
+      "round": 3,
+      "work_sec": 240,
+      "spm": 675
+     },
+     {
+      "round": 4,
+      "work_sec": 240,
+      "spm": 660
+     },
+     {
+      "round": 5,
+      "work_sec": 240,
+      "spm": 645
+     },
+     {
+      "round": 6,
+      "work_sec": 240,
+      "spm": 630
+     }
+    ],
+    "row_sec": 1440,
+    "label": "15 s/mi faster \u2014 11:45/11:30/11:15/11:00/10:45/10:30/mi \u00b7 4:00"
+   },
+   "time": {
+    "lever": "time",
+    "ok": true,
+    "reason": null,
+    "rounds": [
+     {
+      "round": 1,
+      "work_sec": 255,
+      "spm": 720
+     },
+     {
+      "round": 2,
+      "work_sec": 255,
+      "spm": 705
+     },
+     {
+      "round": 3,
+      "work_sec": 255,
+      "spm": 690
+     },
+     {
+      "round": 4,
+      "work_sec": 255,
+      "spm": 675
+     },
+     {
+      "round": 5,
+      "work_sec": 255,
+      "spm": 660
+     },
+     {
+      "round": 6,
+      "work_sec": 255,
+      "spm": 645
+     }
+    ],
+    "row_sec": 1530,
+    "label": "+0:15 each round \u2014 12:00/11:45/11:30/11:15/11:00/10:45/mi \u00b7 4:15"
+   },
+   "repeat": {
+    "lever": "repeat",
+    "ok": true,
+    "reason": null,
+    "rounds": [
+     {
+      "round": 1,
+      "work_sec": 240,
+      "spm": 720
+     },
+     {
+      "round": 2,
+      "work_sec": 240,
+      "spm": 705
+     },
+     {
+      "round": 3,
+      "work_sec": 240,
+      "spm": 690
+     },
+     {
+      "round": 4,
+      "work_sec": 240,
+      "spm": 675
+     },
+     {
+      "round": 5,
+      "work_sec": 240,
+      "spm": 660
+     },
+     {
+      "round": 6,
+      "work_sec": 240,
+      "spm": 645
+     }
+    ],
+    "row_sec": 1440,
+    "label": "Same as last time \u2014 12:00/11:45/11:30/11:15/11:00/10:45/mi \u00b7 4:00"
+   }
+  },
+  "unit": "pace",
+  "units": [
+   "pace",
+   "bpm"
+  ],
+  "step": -15,
+  "rate_label": "15 s/mi faster",
+  "value_min": 480,
+  "value_max": 1200,
+  "modality": "treadmill",
+  "device": "treadmill",
+  "unfinished": [],
+  "extrapolated": [],
+  "extrapolated_note": null,
+  "time_step_sec": 15,
+  "time_label": "+0:15 each round",
+  "default": "repeat",
+  "why": "no logged run ladder yet \u2014 starting the ladder",
+  "rest": {
+   "sec": 60,
+   "rate": 18
+  },
+  "timing": {
+   "station_sec": 40,
+   "off_rower_sec": 15,
+   "between_moves_sec": 10,
+   "back_on_rower_sec": 15,
+   "cooldown_sec": 180
+  },
+  "stations": [
+   [],
+   [],
+   [],
+   [],
+   [],
+   []
+  ],
+  "available": true,
+  "last_reps": {}
  }
 }

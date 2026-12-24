@@ -14,9 +14,10 @@
 .rc-option-why { font-size: 15px; color: var(--fg-faint); }
 .rc-default { font-size: 13px; padding: 2px 8px; }
 .rc-repeat { min-height: var(--tap); border: 2px solid var(--line); text-align: left; }
+.rc-repeat.rc-option--on { border-color: var(--accent); background: rgba(184, 161, 217, 0.22); }
 .rc-restmode { min-height: var(--tap); align-self: flex-start; }
 .rc-plan { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.rc-plan li { display: grid; grid-template-columns: 44px 160px 1fr; gap: 8px; font-size: 18px; }
+.rc-plan li { display: grid; grid-template-columns: 44px minmax(160px, max-content) 1fr; gap: 8px; font-size: 18px; }
 .rc-start { min-height: var(--tap-primary); font-size: 24px; }
 
 .rc-record { flex: 1; display: flex; flex-direction: column; gap: var(--gap); overflow-y: auto;

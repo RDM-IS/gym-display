@@ -301,7 +301,7 @@ export default function LibraryScreen({ onLaunch, onMadeUp, dayOff = false, stat
 // QUICK-START (Ryan, 2026-10-20): "avoid overly complicated automation. Give me
 // buttons to decide what I want to do and when."
 //
-//   Cardio:   Row (+ floor) · Ride · Run   — the same ladder, spm or bpm
+//   Cardio:   Row (+ floor) · Ride · Run   — the same ladder: strokes, watts, pace or heart rate
 //   Strength: next in the A → B → C rotation, built for the room picked above
 //   Yoga — Intense · Recovery
 //
@@ -365,10 +365,10 @@ function QuickStart({ rec, location, today, nextStrength, strengthErr, onLaunch,
         {onOpenLadder && (
           <>
             <button type="button" className={cls("ride")} data-testid="quick-ride" onClick={() => onOpenLadder("ride")}>
-              <span className="quick-name">Ride</span>{tag("ride")}<span className="quick-sub">ladder · heart rate</span>
+              <span className="quick-name">Ride</span>{tag("ride")}<span className="quick-sub">ladder · watts</span>
             </button>
             <button type="button" className={cls("run")} data-testid="quick-run" onClick={() => onOpenLadder("run")}>
-              <span className="quick-name">Run</span>{tag("run")}<span className="quick-sub">ladder · heart rate</span>
+              <span className="quick-name">Run</span>{tag("run")}<span className="quick-sub">ladder · min per mile</span>
             </button>
           </>
         )}

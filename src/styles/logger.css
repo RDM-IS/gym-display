@@ -159,6 +159,7 @@
 }
 
 .chip-row--rpe  { grid-template-columns: repeat(6, minmax(56px, 1fr)); }
+.chip-row--effort { grid-template-columns: repeat(5, minmax(64px, 1fr)); }
 .chip-row--half { grid-template-columns: repeat(5, minmax(56px, 1fr)); padding-inline: 8%; }
 .chip-row--flags { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 

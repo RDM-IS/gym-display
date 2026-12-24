@@ -187,3 +187,48 @@ describe("did not finish on the cards", () => {
     expect(screen.getByTestId("rc-why").textContent).toContain("didn't finish");
   });
 });
+
+describe("LADDER-UNITS", () => {
+  const RUN = { ...RX, kind: "run", session_type: "run_ladder", display_name: "Run ladder", row_exercise: "Run ladder",
+    unit: "pace", units: ["pace", "bpm"], step: -15, rate_label: "15 s/mi faster", value_min: 480, value_max: 1200,
+    stations: [[]], modality: "treadmill", device: "treadmill", default: "repeat", has_history: false,
+    base: [{ round: 1, work_sec: 20, spm: 1185 }],
+    options: { ...RX.options, repeat: opt("repeat", [{ round: 1, work_sec: 20, spm: 1185 }]) } };
+
+  it("a run shows minutes per mile and the belt speed, and logs seconds per mile", async () => {
+    const calls = stub(RUN);
+    render(<RowCircuitScreen kind="run" />);
+    await waitFor(() => expect(screen.getByTestId("rc-start")).toBeDefined());
+    expect(calls[0].url).toContain("unit=last");
+    expect(screen.getByTestId("rc-option-repeat").textContent).toContain("19:45/mi");
+    expect(screen.getByTestId("rc-option-rate").textContent).toContain("15 s/mi faster");
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date", "performance"] });
+    fireEvent.click(screen.getByTestId("rc-start"));
+    await act(async () => { vi.advanceTimersByTime(11_000); });
+    expect(screen.getByTestId("rc-spm").textContent).toContain("19:45");
+    expect(screen.getByTestId("rc-mph").textContent).toContain("3.0");
+    await act(async () => { vi.advanceTimersByTime(40_000); });
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Decrease Round 1" }));
+    fireEvent.pointerUp(screen.getByRole("button", { name: "Decrease Round 1" }));
+    expect(screen.getByText("target 19:45")).toBeDefined();          // "-" is slower
+    fireEvent.click(screen.getByTestId("rc-save-final"));
+    await act(async () => { await Promise.resolve(); });
+    const row = calls.map((c) => c.body as { log_type?: string; sets?: Record<string, unknown>[] } | null)
+      .find((b) => b?.log_type === "cardio_block")!;
+    expect(row.sets![0]).toMatchObject({ pace_sec_mi: 1190, target_pace_sec_mi: 1185, stroke_rate: null, target_spm: null });
+    expect(row.sets![0]).not.toHaveProperty("hr_avg");
+  });
+
+  it("the unit and the first number are his to pick, and Start waits for the answer", async () => {
+    const calls = stub(RUN);
+    render(<RowCircuitScreen kind="run" />);
+    await waitFor(() => expect((screen.getByTestId("rc-start") as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Increase Round 1" }));
+    fireEvent.pointerUp(screen.getByRole("button", { name: "Increase Round 1" }));
+    expect((screen.getByTestId("rc-start") as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(calls[calls.length - 1].url).toContain("start=1170"));
+    fireEvent.click(screen.getByTestId("rc-unit-bpm"));
+    await waitFor(() => expect(calls[calls.length - 1].url).toContain("unit=bpm"));
+    expect(calls[calls.length - 1].url).not.toContain("start=");
+  });
+});

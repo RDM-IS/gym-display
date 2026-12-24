@@ -1,5 +1,6 @@
 import { heldOf } from "./sides";
-import type { LogExerciseIn, Plan } from "./types";
+import { UNIT_LABEL, valueNum, valueSay, valueText, type RcUnit } from "./units";
+import type { LogExerciseIn, LogSetIn, Plan } from "./types";
 
 /** ROW-LADDER replaces ROW-BUILD (#269) on the planned rower cardio days: a
  * cardio row whose machine is the rower and which is NOT running gate-passed
@@ -84,7 +85,7 @@ export interface RcStation {
  * round value is still carried as `spm`; `unit` says what it is. */
 /** SPRINTS (2026-12-23): two paces he sets himself (lib/sprints.ts). */
 export type RcKind = "circuit" | "ladder" | "ride" | "run" | "sprints";
-export type RcUnit = "spm" | "bpm";
+export type { RcUnit };
 
 /** Words for the machine, by kind. */
 export const VERB: Record<RcKind, { act: string; machine: string; on: string }> = {
@@ -100,8 +101,12 @@ export interface RcPrescription {
   kind: RcKind;
   session_type: string;
   display_name: string;
-  /** "spm" for the row, "bpm" for ride and run. Absent from an older Lambda = spm. */
+  /** Absent from an older Lambda = spm. */
   unit?: RcUnit;
+  /** What this machine can climb; more than one is a choice on the start screen. */
+  units?: RcUnit[];
+  /** The rate lever's step in words: "+10 watts", "15 s/mi faster". */
+  rate_label?: string;
   step?: number;
   value_min?: number;
   value_max?: number;
@@ -200,6 +205,13 @@ function sprintTimeline(rx: RcPrescription, rounds: RcRound[], restMode: RestMod
   return items;
 }
 
+const CUE: Record<RcUnit, string> = {
+  spm: "Strong drive, easy recovery.",
+  bpm: "Build into it. Hold the number on your watch.",
+  watts: "Settle in, then hold the watts.",
+  pace: "Set the belt and hold it.",
+};
+
 export const SPRINT_WARMUP_SEC = 300;
 
 export function buildTimeline(rx: RcPrescription, lever: Lever, restMode: RestMode): RcItem[] {
@@ -213,24 +225,26 @@ export function buildTimeline(rx: RcPrescription, lever: Lever, restMode: RestMo
     items.push({ spm: null, format: null, cue: null, ...it } as RcItem);
 
   const v = VERB[rx.kind] ?? VERB.ladder;
-  const hr = unitOf(rx) === "bpm";
+  const unit = unitOf(rx);
+  const hr = unit !== "spm";
   // A heart-rate ladder's easy minute has no number to hold: "easy" is the
   // instruction. The row's easy minute is a stroke rate.
   const easyName = hr ? "Easy" : `Easy at ${rx.rest.rate}`;
   const easySay = hr ? "Easy." : `Easy. ${rx.rest.rate}.`;
-  const at = (x: number) => (hr ? `${x} bpm` : `${x}`);
+  const at = (x: number) => valueText(x, unit);
+  const say = (x: number) => valueSay(x, unit);
   rounds.forEach((r, i) => {
     const n = r.round;
     if (i === 0) {
       push({ kind: "get_set", round: n, name: `Get ${v.on}`, sec: GET_SET_SEC,
-             say: `Round 1. ${v.act} at ${at(r.spm)} for ${minutesWords(r.work_sec)}.` });
+             say: `Round 1. ${v.act} at ${say(r.spm)} for ${minutesWords(r.work_sec)}.` });
     } else {
       push({ kind: "move", round: n, name: `Back ${v.on}`, sec: t.back_on_rower_sec,
-             say: `Round ${n}. Back ${v.on}. ${at(r.spm)} for ${minutesWords(r.work_sec)}.` });
+             say: `Round ${n}. Back ${v.on}. ${say(r.spm)} for ${minutesWords(r.work_sec)}.` });
     }
     push({ kind: "row", round: n, name: `${v.act} at ${at(r.spm)}`, sec: r.work_sec, spm: r.spm,
-           cue: hr ? "Build into it. Hold the number on your watch." : "Strong drive, easy recovery.",
-           say: `${v.act}. ${at(r.spm)}.` });
+           cue: CUE[unit],
+           say: `${v.act}. ${say(r.spm)}.` });
     const easy = restMode === "easy";
     push({ kind: "rest", round: n, name: easy ? easyName : "Stop — rest",
            sec: rx.rest.sec, spm: easy && !hr ? rx.rest.rate : null,
@@ -272,10 +286,10 @@ export function plannedSec(items: RcItem[]): number {
 
 /** `unit` is required: this said "spm" for heart-rate ladders until 2026-12-23. */
 export function summaryLine(opt: RcOption, unit: RcUnit): string {
-  const rates = opt.rounds.map((r) => r.spm).join("/");
+  const rates = opt.rounds.map((r) => valueNum(r.spm, unit)).join("/");
   const lens = [...new Set(opt.rounds.map((r) => r.work_sec))];
   const len = lens.length === 1 ? clock(lens[0]) : opt.rounds.map((r) => clock(r.work_sec)).join("/");
-  return `${rates} ${unit} · ${len}`;
+  return `${rates}${unit === "pace" ? "" : " "}${UNIT_LABEL[unit]} · ${len}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -513,7 +527,7 @@ export interface LogOwner {
 }
 
 export function unitOf(rx: RcPrescription): RcUnit {
-  return rx.unit === "bpm" ? "bpm" : "spm";
+  return rx.unit && rx.unit in UNIT_LABEL ? rx.unit : "spm";
 }
 
 export function ownerOf(rx: RcPrescription, planId: number | null = null): LogOwner {
@@ -526,6 +540,15 @@ function ownerFields(o: LogOwner): Pick<LogExerciseIn, "plan_id" | "adhoc_sessio
     ? { plan_id: o.planId, adhoc_session_type: null }
     : { plan_id: null, adhoc_session_type: o.sessionType };
 }
+
+/** Each unit has its own pair of columns (artemis 055, 057, 060); the
+ * stroke-rate ones stay empty for a ride or a run. */
+const HELD_COLUMNS: Record<RcUnit, (held: number, target: number) => Partial<LogSetIn>> = {
+  spm: (h, t) => ({ stroke_rate: h, target_spm: t }),
+  bpm: (h, t) => ({ hr_avg: h, target_bpm: t, stroke_rate: null, target_spm: null }),
+  watts: (h, t) => ({ watts: h, target_watts: t, stroke_rate: null, target_spm: null }),
+  pace: (h, t) => ({ pace_sec_mi: h, target_pace_sec_mi: t, stroke_rate: null, target_spm: null }),
+};
 
 export function roundLogs(
   items: RcItem[],
@@ -553,16 +576,12 @@ export function roundLogs(
           set_num: round,
           duration_sec: Math.round(w.activeMs / 1000),
           distance_m: meters,
-          // QUICK-START: a heart-rate ladder's held value is hr_avg and its
-          // target target_bpm (artemis 057); the stroke-rate columns stay empty.
-          ...(owner.unit === "bpm"
-            ? { hr_avg: entry.spm, target_bpm: target.spm, stroke_rate: null, target_spm: null }
-            : { stroke_rate: entry.spm, target_spm: target.spm }),
+          ...HELD_COLUMNS[owner.unit ?? "spm"](entry.spm, target.spm),
           started_at: iso(w.start),
           ended_at: iso(w.end),
           target_sec: target.work_sec,
           dnf: !!entry.dnf,
-          notes: `${owner.sessionType} target ${target.spm} ${owner.unit ?? "spm"} ${clock(target.work_sec)}` +
+          notes: `${owner.sessionType} target ${valueNum(target.spm, owner.unit ?? "spm")}${owner.unit === "pace" ? "" : " "}${UNIT_LABEL[owner.unit ?? "spm"]} ${clock(target.work_sec)}` +
                  (entry.dnf ? ` · DNF${entry.heldSec != null ? `, held ${entry.heldSec} s` : ""}` : "") +
                  (meters != null ? " · meters include the rest minute" : ""),
         }],

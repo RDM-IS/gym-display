@@ -22,6 +22,7 @@ import type {
 import type { DayPartsResponse } from "./rings";
 import type { WeekProgram } from "./week-program";
 import type { RcPrescriptionResponse } from "./row-circuit";
+import type { RcUnit } from "./units";
 import {
   SessionExpiredError,
   isSessionExpiredResponse,
@@ -340,11 +341,17 @@ export type FetchRowCircuitResult =
  * Lambda from the last logged session. */
 export async function fetchRowCircuit(
   rounds: number | null, kind: "circuit" | "ladder" | "ride" | "run" = "circuit",
+  /** LADDER-UNITS, ride and run only: a unit, or whatever he used last. */
+  unit: RcUnit | "last" = "last", start: number | null = null,
 ): Promise<FetchRowCircuitResult> {
   try {
     // No `rounds` = the kind's own default (4 for the circuit, 6 for the ladder).
     const q = new URLSearchParams({ kind });
     if (rounds != null) q.set("rounds", String(rounds));
+    if (kind === "ride" || kind === "run") {
+      q.set("unit", unit);
+      if (start != null) q.set("start", String(start));
+    }
     const res = await apiFetch(`/api/health/row-circuit?${q.toString()}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return { status: "ok", data: (await res.json()) as RcPrescriptionResponse };
