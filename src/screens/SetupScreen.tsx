@@ -67,7 +67,7 @@ function useTargets(plan: Plan): ReadonlyMap<string, Target> {
 const Targets = createContext<ReadonlyMap<string, Target>>(new Map());
 
 const targetWords = (t: Target) =>
-  t.weight != null ? `${t.weight} lb × ${t.reps}` : t.why === "first" ? "first time, pick a weight" : `${t.reps} reps`;
+  t.weight != null ? `${t.weight === 0 ? "empty bar" : `${t.weight} lb`} × ${t.reps}` : t.why === "first" ? "first time, pick a weight" : `${t.reps} reps`;
 
 export default function SetupScreen({ plan, interrupted, onStart, onNavigate, onSwap }: Props) {
   const equipment = dedupe(plan.blocks?.equipment ?? undefined);

@@ -138,7 +138,10 @@ export function targetFor(p: TargetInput): Target | null {
     return out(null, clamp(best + 1, low, top), "reps_only", from);
   }
   if (ws.loadMode !== "numeric") return null;
-  const loaded = sets.filter((s) => s.weight_lbs != null && s.weight_lbs > 0);
+  // 0 is a real weight on a plate-loaded bar (the bar counts as 0), and a gap
+  // anywhere else.
+  const barOnly = ws.values?.[0] === 0;
+  const loaded = sets.filter((s) => s.weight_lbs != null && (s.weight_lbs > 0 || barOnly));
   if (loaded.length === 0) return out(null, top, "first", null);
   // The best set: the one that says the most about his strength.
   const best = loaded.reduce((a, s) =>
@@ -150,7 +153,8 @@ export function targetFor(p: TargetInput): Target | null {
   // A weight from another room may not be on this rack.
   const here = atMost(W, ws);
   const max = estimatedMax(W, best.reps_done!, best.rpe_actual ?? 10);
-  const aim = (w: number) => clamp(repsAt(max, w, left), low, top);
+  // No estimate comes from an empty bar: start its next weight at the bottom.
+  const aim = (w: number) => clamp(W > 0 ? repsAt(max, w, left) : w > 0 ? low : reps, low, top);
   const atSame = here === W ? null : aim(here);
 
   if (eased && ex.target_load_lbs != null) return out(ex.target_load_lbs, top, "eased", from);

@@ -43,6 +43,8 @@ export function coachLine(t: Target, seed: string): string {
 }
 
 const n = (x: number) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
+/** A Smith bar is counted as 0, so nobody is told to lift "0". */
+const lb = (x: number) => (x === 0 ? "the empty bar" : n(x));
 
 /** "Goblet squat next. Last time, 45 for 12, 3 left. Today, 50 for 8. ..." The
  * coaching goes first when the rest is too short, then last time. */
@@ -50,9 +52,9 @@ export function spokenTarget(name: string, t: Target, seed: string, fits: (s: st
   const head = `${name} next.`;
   const f = t.from;
   const did = f && f.reps != null
-    ? `${f.today ? "Last set" : "Last time"}, ${f.weight != null ? `${n(f.weight)} for ` : ""}${f.reps}${
+    ? `${f.today ? "Last set" : "Last time"}, ${f.weight != null ? `${lb(f.weight)} for ` : ""}${f.reps}${
       f.rpe != null ? `, ${f.rpe >= 10 ? "nothing" : n(10 - f.rpe)} left` : ""}.` : "";
-  const now = t.weight != null ? `${f?.today ? "Now" : "Today"}, ${n(t.weight)} for ${t.reps}.`
+  const now = t.weight != null ? `${f?.today ? "Now" : "Today"}, ${lb(t.weight)} for ${t.reps}.`
     : t.reps != null ? `${t.reps} reps.` : "";
   const order = coachLine(t, seed);
   for (const parts of [[head, did, now, order], [head, now, order], [head, now]]) {

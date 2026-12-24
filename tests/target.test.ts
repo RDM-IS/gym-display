@@ -68,6 +68,29 @@ describe("the first set, from last time", () => {
   });
 });
 
+// The Smith bar is counted as 0 (load_config), so a set with only the bar is a
+// weight of 0: a lift he has done, not a new one.
+describe("a set with only the bar", () => {
+  const SM = { ...EX, name: "Smith squat", equipment_class: "smith" } as unknown as PlannedExercise;
+  const sm = (sets: S[], date?: string) => t({ ex: SM, last: entry(sets, date),
+    plan: plan({ load_config: { smith: { mode: "numeric", step: 10, min: 0, max: 40, bar: 0, plates: [5, 10] } } }, SM) });
+  it("earns the first plates, and until then asks for one more rep", () => {
+    expect(sm([[0, 12, 8], [0, 12, 8]])).toEqual(["up", 10, 8, 8]);
+    expect(sm([[0, 9, 8], [0, 8, 8]])).toEqual(["rep", 0, 10, 8]);
+  });
+  it("after a break is still the bar, with a real rep count", () => {
+    expect(sm([[0, 10, 8]], "2030-12-20")).toEqual(["back", 0, 10, 8]);
+  });
+  it("is said and shown as the empty bar", () => {
+    const got = targetFor({ plan: plan({ load_config: { smith: { mode: "numeric", step: 10, min: 0, max: 40, bar: 0, plates: [5, 10] } } }, SM),
+      ex: SM, setNum: 1, total: 3, last: entry([[0, 9, 8]]), today: [], date: "2031-02-03" })!;
+    expect(spokenTarget("Smith squat", got, "s", () => true)).toMatch(/Last time, the empty bar for 9, 2 left\. Today, the empty bar for 10\./);
+  });
+  it("a blank weight on a dumbbell is still unknown", () => {
+    expect(t({ last: entry([[0, 12, 8]]) })![0]).toBe("first");
+  });
+});
+
 describe("the next set, from the one just done", () => {
   const next = (s: ReturnType<typeof done>, n = 2, o: Partial<TargetInput> = {}) => t({ setNum: n, today: [s], ...o });
   it("too easy goes up, too hard comes down, right stays", () => {
