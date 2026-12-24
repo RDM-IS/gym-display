@@ -233,7 +233,7 @@
          "side": null,
          "side_label": null,
          "duration_sec": 60,
-         "transition_sec": 5,
+         "transition_sec": 10,
          "mirror_group": null,
          "cue": "Hands and knees; round the back, then let it sink.",
          "easier": null,
@@ -278,7 +278,7 @@
          "side": "L",
          "side_label": "Left leg forward",
          "duration_sec": 50,
-         "transition_sec": 6,
+         "transition_sec": 5,
          "mirror_group": "low-lunge",
          "cue": "Back knee down, hips forward and level, chest tall.",
          "easier": "Fold the mat under the back knee",
@@ -308,7 +308,7 @@
          "side": "L",
          "side_label": "Left leg up",
          "duration_sec": 50,
-         "transition_sec": 6,
+         "transition_sec": 5,
          "mirror_group": "hamstring",
          "cue": "On your back, hold behind one thigh and straighten the knee.",
          "easier": "Keep the knee bent",
@@ -368,7 +368,7 @@
          "side": "L",
          "side_label": "Left side",
          "duration_sec": 50,
-         "transition_sec": 4,
+         "transition_sec": 5,
          "mirror_group": "twist-supine",
          "cue": "Knees drop to one side, both shoulders stay down.",
          "easier": null,
@@ -394,7 +394,7 @@
        ],
        "extra": true,
        "notes": "Easy the whole way, on the floor. Ends with 2 minutes of legs up the wall.",
-       "total_sec": 691,
+       "total_sec": 695,
        "location_key": "office",
        "load_config": {
         "dumbbell": {
@@ -495,7 +495,7 @@
          "rest_after_sec": 10,
          "equipment_class": "bodyweight",
          "notes": "40 s each side",
-         "duration_sec": 90,
+         "duration_sec": 85,
          "side_sec": 40,
          "segment": 0
         },
@@ -550,7 +550,7 @@
          "rest_after_sec": 30,
          "equipment_class": "bodyweight",
          "notes": "20 s each side",
-         "duration_sec": 50,
+         "duration_sec": 45,
          "side_sec": 20,
          "segment": 1
         },
@@ -768,7 +768,7 @@
          "segment": 2,
          "rest_after_sec": 10,
          "equipment_class": "bodyweight",
-         "duration_sec": 70,
+         "duration_sec": 65,
          "side_sec": 30,
          "notes": "2\u00d730s each side"
         }
@@ -783,18 +783,18 @@
         },
         {
          "name": "90/90 hip switch",
-         "duration_sec": 60,
+         "duration_sec": 70,
          "note": "Slow, side to side"
         },
         {
          "name": "Thread the needle",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         },
         {
          "name": "Half-kneeling hip flexor stretch",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         }
@@ -807,19 +807,19 @@
         },
         {
          "name": "Half-kneeling hip flexor stretch",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         },
         {
          "name": "Reclined hamstring stretch",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         },
         {
          "name": "Child's pose",
-         "duration_sec": 60,
+         "duration_sec": 70,
          "note": "Slow breaths"
         }
        ],
@@ -1026,19 +1026,19 @@
         },
         {
          "name": "Half-kneeling hip flexor stretch",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         },
         {
          "name": "Reclined hamstring stretch",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         },
         {
          "name": "Child's pose",
-         "duration_sec": 60,
+         "duration_sec": 70,
          "note": "Slow breaths"
         }
        ],
@@ -1213,7 +1213,7 @@
          "rest_after_sec": 60,
          "min_rest_sec": 60,
          "equipment_class": "bodyweight",
-         "duration_sec": 70,
+         "duration_sec": 65,
          "side_sec": 30,
          "notes": "30 s each side"
         }
@@ -1240,19 +1240,19 @@
         },
         {
          "name": "Half-kneeling hip flexor stretch",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         },
         {
          "name": "Reclined hamstring stretch",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         },
         {
          "name": "Child's pose",
-         "duration_sec": 60,
+         "duration_sec": 70,
          "note": "Slow breaths"
         }
        ],
@@ -1454,19 +1454,19 @@
         },
         {
          "name": "Half-kneeling hip flexor stretch",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         },
         {
          "name": "Reclined hamstring stretch",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         },
         {
          "name": "Child's pose",
-         "duration_sec": 60,
+         "duration_sec": 70,
          "note": "Slow breaths"
         }
        ],
@@ -1551,7 +1551,7 @@
       "phase": 2,
       "target_rpe": 2.0,
       "target_hr_zone": null,
-      "est_duration_min": 41,
+      "est_duration_min": 42,
       "blocks": {
        "type": "recovery_flow",
        "display_name": "Recovery Flow",
@@ -1633,7 +1633,7 @@
          "side": null,
          "side_label": null,
          "duration_sec": 40,
-         "transition_sec": 3,
+         "transition_sec": 10,
          "mirror_group": null,
          "cue": "Soft knees, let your head hang heavy.",
          "easier": null,
@@ -1678,7 +1678,7 @@
          "side": "L",
          "side_label": "Left leg forward",
          "duration_sec": 40,
-         "transition_sec": 3,
+         "transition_sec": 5,
          "mirror_group": "lunge-unit",
          "cue": "Square the hips, sink a little deeper, reach up.",
          "easier": "Knee down",
@@ -1708,7 +1708,7 @@
          "side": null,
          "side_label": null,
          "duration_sec": 40,
-         "transition_sec": 5,
+         "transition_sec": 10,
          "mirror_group": null,
          "cue": "From hands and knees, walk the hands forward, chest toward the mat.",
          "easier": null,
@@ -1753,7 +1753,7 @@
          "side": "L",
          "side_label": "Left side",
          "duration_sec": 40,
-         "transition_sec": 3,
+         "transition_sec": 5,
          "mirror_group": "twist-supine",
          "cue": "Knees drop to one side, both shoulders stay down.",
          "easier": null,
@@ -1783,7 +1783,7 @@
          "side": "L",
          "side_label": "Left knee",
          "duration_sec": 40,
-         "transition_sec": 3,
+         "transition_sec": 5,
          "mirror_group": "wind",
          "cue": "Hug one knee to the chest, the other leg long.",
          "easier": null,
@@ -1828,7 +1828,7 @@
          "side": "R",
          "side_label": "Twist right",
          "duration_sec": 40,
-         "transition_sec": 3,
+         "transition_sec": 5,
          "mirror_group": "twist-seated",
          "cue": "Lengthen up first, then turn from the ribs.",
          "easier": null,
@@ -1901,7 +1901,7 @@
         "mat",
         "Stretch Trainer"
        ],
-       "total_sec": 2432,
+       "total_sec": 2472,
        "notes": "1 min seated meditation, 8 min Stretch Trainer, round 1 of 20 poses, round 2 of 19, every hold 40 s, 3 min savasana; 3\u20135 s to move between poses",
        "location_key": "office",
        "load_config": {
@@ -2001,7 +2001,7 @@
          "rest_after_sec": 30,
          "equipment_class": "bodyweight",
          "notes": "20 s each side",
-         "duration_sec": 50,
+         "duration_sec": 45,
          "side_sec": 20
         },
         {
@@ -2124,7 +2124,7 @@
          "rest_after_sec": 10,
          "equipment_class": "bodyweight",
          "notes": "40 s each side",
-         "duration_sec": 90,
+         "duration_sec": 85,
          "side_sec": 40
         },
         {
@@ -2221,7 +2221,7 @@
       "phase": 2,
       "target_rpe": 4.5,
       "target_hr_zone": null,
-      "est_duration_min": 21,
+      "est_duration_min": 22,
       "blocks": {
        "type": "recovery_flow",
        "session_type": "yoga_strength",
@@ -2250,7 +2250,7 @@
          "side": null,
          "side_label": null,
          "duration_sec": 30,
-         "transition_sec": 5,
+         "transition_sec": 10,
          "mirror_group": null,
          "cue": "Soft knees, fold from the hips, let your head hang.",
          "easier": null,
@@ -2265,7 +2265,7 @@
          "side": null,
          "side_label": null,
          "duration_sec": 30,
-         "transition_sec": 4,
+         "transition_sec": 10,
          "mirror_group": null,
          "cue": "One line from heels to head, hands under the shoulders.",
          "easier": "Knees down",
@@ -2311,7 +2311,7 @@
          "side": null,
          "side_label": null,
          "duration_sec": 30,
-         "transition_sec": 5,
+         "transition_sec": 10,
          "mirror_group": null,
          "cue": "Feet together, sit back, weight in the heels, arms up.",
          "easier": "Feet hip-width, sit back less",
@@ -2371,7 +2371,7 @@
          "side": "R",
          "side_label": "Right leg forward",
          "duration_sec": 30,
-         "transition_sec": 4,
+         "transition_sec": 10,
          "mirror_group": "standing-unit",
          "cue": "Back knee down, lengthen up, then turn toward the front leg.",
          "easier": "Hand to the floor, turn less",
@@ -2401,7 +2401,7 @@
          "side": "L",
          "side_label": "Standing on the left leg",
          "duration_sec": 30,
-         "transition_sec": 4,
+         "transition_sec": 10,
          "mirror_group": "standing-unit",
          "cue": "Hinge forward, back leg straight behind, hips level.",
          "easier": "Fingertips to a wall or the floor",
@@ -2446,7 +2446,7 @@
          "side": null,
          "side_label": null,
          "duration_sec": 30,
-         "transition_sec": 5,
+         "transition_sec": 10,
          "mirror_group": null,
          "cue": "Feet hip-width, press through the heels, lift the hips.",
          "easier": null,
@@ -2486,7 +2486,7 @@
         "mat"
        ],
        "extra": true,
-       "total_sec": 1246,
+       "total_sec": 1312,
        "notes": "2 rounds of 15 poses, every hold 30 s, 3 min savasana; 3\u20135 s to move between poses. Standing strength and balance \u2014 harder than the Recovery Flow, still mat-only.",
        "location_key": "office",
        "load_config": {
@@ -2666,7 +2666,7 @@
          "segment": 2,
          "rest_after_sec": 10,
          "equipment_class": "bodyweight",
-         "duration_sec": 70,
+         "duration_sec": 65,
          "side_sec": 30,
          "notes": "2\u00d730s each side"
         },
@@ -2690,18 +2690,18 @@
         },
         {
          "name": "90/90 hip switch",
-         "duration_sec": 60,
+         "duration_sec": 70,
          "note": "Slow, side to side"
         },
         {
          "name": "Thread the needle",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         },
         {
          "name": "Half-kneeling hip flexor stretch",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         }
@@ -2714,19 +2714,19 @@
         },
         {
          "name": "Half-kneeling hip flexor stretch",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         },
         {
          "name": "Reclined hamstring stretch",
-         "duration_sec": 60,
+         "duration_sec": 55,
          "note": "25 seconds each side",
          "side_sec": 25
         },
         {
          "name": "Child's pose",
-         "duration_sec": 60,
+         "duration_sec": 70,
          "note": "Slow breaths"
         }
        ],
@@ -2828,7 +2828,7 @@
          "side": null,
          "side_label": null,
          "duration_sec": 60,
-         "transition_sec": 5,
+         "transition_sec": 10,
          "mirror_group": null,
          "cue": "Hands and knees; round the back, then let it sink.",
          "easier": null,
@@ -2873,7 +2873,7 @@
          "side": "L",
          "side_label": "Left leg forward",
          "duration_sec": 50,
-         "transition_sec": 6,
+         "transition_sec": 5,
          "mirror_group": "low-lunge",
          "cue": "Back knee down, hips forward and level, chest tall.",
          "easier": "Fold the mat under the back knee",
@@ -2903,7 +2903,7 @@
          "side": "L",
          "side_label": "Left leg up",
          "duration_sec": 50,
-         "transition_sec": 6,
+         "transition_sec": 5,
          "mirror_group": "hamstring",
          "cue": "On your back, hold behind one thigh and straighten the knee.",
          "easier": "Keep the knee bent",
@@ -2963,7 +2963,7 @@
          "side": "L",
          "side_label": "Left side",
          "duration_sec": 50,
-         "transition_sec": 4,
+         "transition_sec": 5,
          "mirror_group": "twist-supine",
          "cue": "Knees drop to one side, both shoulders stay down.",
          "easier": null,
@@ -2989,7 +2989,7 @@
        ],
        "extra": true,
        "notes": "Easy the whole way, on the floor. Ends with 2 minutes of legs up the wall.",
-       "total_sec": 691,
+       "total_sec": 695,
        "location_key": "brown_deer",
        "load_config": {
         "bodyweight": {
@@ -3044,7 +3044,7 @@
          "rest_after_sec": 10,
          "equipment_class": "bodyweight",
          "notes": "40 s each side",
-         "duration_sec": 90,
+         "duration_sec": 85,
          "side_sec": 40,
          "segment": 0
         },
@@ -3099,7 +3099,7 @@
          "rest_after_sec": 30,
          "equipment_class": "bodyweight",
          "notes": "20 s each side",
-         "duration_sec": 50,
+         "duration_sec": 45,
          "side_sec": 20,
          "segment": 1
         },
@@ -3183,7 +3183,7 @@
          "side": null,
          "side_label": null,
          "duration_sec": 60,
-         "transition_sec": 5,
+         "transition_sec": 10,
          "mirror_group": null,
          "cue": "Hands and knees; round the back, then let it sink.",
          "easier": null,
@@ -3228,7 +3228,7 @@
          "side": "L",
          "side_label": "Left leg forward",
          "duration_sec": 50,
-         "transition_sec": 6,
+         "transition_sec": 5,
          "mirror_group": "low-lunge",
          "cue": "Back knee down, hips forward and level, chest tall.",
          "easier": "Fold the mat under the back knee",
@@ -3258,7 +3258,7 @@
          "side": "L",
          "side_label": "Left leg up",
          "duration_sec": 50,
-         "transition_sec": 6,
+         "transition_sec": 5,
          "mirror_group": "hamstring",
          "cue": "On your back, hold behind one thigh and straighten the knee.",
          "easier": "Keep the knee bent",
@@ -3318,7 +3318,7 @@
          "side": "L",
          "side_label": "Left side",
          "duration_sec": 50,
-         "transition_sec": 4,
+         "transition_sec": 5,
          "mirror_group": "twist-supine",
          "cue": "Knees drop to one side, both shoulders stay down.",
          "easier": null,
@@ -3344,7 +3344,7 @@
        ],
        "extra": true,
        "notes": "Easy the whole way, on the floor. Ends with 2 minutes of legs up the wall.",
-       "total_sec": 691,
+       "total_sec": 695,
        "location_key": "msp_home",
        "load_config": {
         "bodyweight": {
@@ -3399,7 +3399,7 @@
          "rest_after_sec": 10,
          "equipment_class": "bodyweight",
          "notes": "40 s each side",
-         "duration_sec": 90,
+         "duration_sec": 85,
          "side_sec": 40,
          "segment": 0
         },
@@ -3454,7 +3454,7 @@
          "rest_after_sec": 30,
          "equipment_class": "bodyweight",
          "notes": "20 s each side",
-         "duration_sec": 50,
+         "duration_sec": 45,
          "side_sec": 20,
          "segment": 1
         },
