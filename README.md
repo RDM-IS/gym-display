@@ -1,6 +1,7 @@
 # gym-display
 
-The iPad workout display for ACOS (`gym.rdm.is`). React + Vite, deployed to
+The iPad workout display for ACOS (`gym.rjdesmond.com`, moving from
+`gym.rdm.is`). React + Vite, deployed to
 Cloudflare Pages behind Cloudflare Access.
 
 ## This repository is public

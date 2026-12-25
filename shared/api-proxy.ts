@@ -6,7 +6,8 @@
  *
  * 1. Host guard (defense in depth). Only hostnames that sit behind Cloudflare
  *    Access are proxied:
- *      - gym.rdm.is                   (production Access app)
+ *      - gym.rjdesmond.com            (production Access app)
+ *      - gym.rdm.is                   (same Access app; until the move is done)
  *      - *.gym-display.pages.dev      (preview + branch aliases, preview Access app)
  *    Everything else — including the bare gym-display.pages.dev alias, which is
  *    NOT behind Access — gets 403.
@@ -27,7 +28,7 @@ import {
 export interface ApiProxyEnv {
   /** Lambda API key. Only ever attached to a request that passed both gates. */
   HEALTH_API_KEY: string;
-  /** AUD tag of the gym.rdm.is Access application. */
+  /** AUD tag of the production Access application (covers both hosts). */
   ACCESS_AUD_PRODUCTION?: string;
   /** AUD tag of the Pages preview (*.gym-display.pages.dev) Access application. */
   ACCESS_AUD_PREVIEW?: string;
@@ -47,12 +48,14 @@ export const DEFAULT_TEAM_DOMAIN = "rdmis.cloudflareaccess.com";
 export const UPSTREAM =
   "https://inolj7bn99.execute-api.us-east-1.amazonaws.com/default/rdmis-crm-api/api";
 
-const PRODUCTION_HOST = "gym.rdm.is";
+/** Both sit behind the same Access application. Drop gym.rdm.is once it only
+ *  redirects. */
+const PRODUCTION_HOSTS = new Set(["gym.rjdesmond.com", "gym.rdm.is"]);
 const PREVIEW_SUFFIX = ".gym-display.pages.dev";
 
 export function isAllowedApiHost(hostname: string): boolean {
   const host = hostname.toLowerCase().replace(/\.$/, "");
-  if (host === PRODUCTION_HOST) return true;
+  if (PRODUCTION_HOSTS.has(host)) return true;
   // endsWith on the dotted suffix: "x.gym-display.pages.dev" passes, the bare
   // "gym-display.pages.dev" and look-alikes such as "evilgym-display.pages.dev"
   // do not. A non-empty label must precede the suffix.
